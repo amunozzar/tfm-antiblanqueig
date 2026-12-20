@@ -1,0 +1,1135 @@
+# Registre de desviacions i preregistres.
+# Cada entrada es tanca amb l'ordre «python -m tfm_aml bloc0 registra», que hi posa la data de
+# registre i l'empremta SHA-256. Una entrada tancada no es pot modificar: si es canvia, la
+# verificació falla. Les entrades que reprodueixen preregistres del repositori antic porten la
+# data i el commit originals (camps data_original i commit_original).
+entrades:
+- id: D0
+  titol: Reimplementació del treball i criteris de paritat
+  data_original: null
+  commit_original: null
+  canvi: El codi del repositori amunozzar/aml-tfm es reescriu de zero al repositori amunozzar/tfm-deteccio-blanqueig,
+    amb la guia d'estil d'ESTIL.md i amb una numeració de blocs nova (del 0 a l'11). Es tornen a executar
+    tots els blocs, des de la ingesta fins a la plataforma. Els models XGBoost s'entrenen a la GPU (device
+    = cuda) i la cerca d'hiperparàmetres es repeteix amb el mateix espai, el mateix nombre d'assaigs i
+    les mateixes llavors que al repositori antic.
+  motiu: Homogeneïtzar l'estil i els noms del codi i fer servir la GPU per reduir el temps de càlcul abans
+    d'afegir l'E4b, l'E5 i l'E6.
+  impacte: 'Els resultats dels models poden canviar respecte dels del repositori antic per dos motius:
+    la GPU suma en un ordre diferent del de la CPU i la cerca d''hiperparàmetres nova pot trobar configuracions
+    diferents. Les regles següents fixen, abans d''executar res, quan una diferència s''accepta i quin
+    resultat es reporta.'
+  regles:
+    R1: Paritat exacta. Els passos deterministes (ingesta, tipus de canvi, fitxer de tipologies, anàlisi
+      exploratòria, variables, regles E0, regressió logística E1, mètriques i bootstrap) han de reproduir
+      els resultats del repositori antic. Els valors enters, booleans i categòrics han de ser idèntics
+      fila a fila. Els valors reals poden diferir com a màxim en 1e-9 vegades el màxim entre 1 i el valor
+      absolut. A les mètriques de l'E1 s'admet una diferència absoluta de 1e-6.
+    R2: Paritat estadística. Per a cada model entrenat amb llavors (E2, E3, E4 i les variants), la diferència
+      absoluta entre la mitjana nova i l'antiga de l'AP estandarditzada no pot superar el soroll més gran
+      dels dos (el soroll és la diferència entre la mitjana més alta i la més baixa de les llavors).
+    R3: Diagnòstic. Si un model no compleix R2, es torna a entrenar el model nou amb els hiperparàmetres
+      antics. Si llavors compleix R2, la diferència s'atribueix a la cerca d'hiperparàmetres i el bloc
+      s'accepta.
+    R4: Aturada. Si un pas no compleix R1, o un model no compleix R2 ni tan sols amb els hiperparàmetres
+      antics, no es passa al bloc següent fins que s'identifica la causa.
+    R5: Model que es reporta. El resultat que es reporta és sempre el del model entrenat amb la cerca
+      nova, tant si és millor com si és pitjor que l'antic. Els models entrenats amb els hiperparàmetres
+      antics només serveixen per al diagnòstic de R3.
+    R6: Preregistres antics. Les desviacions D1 a D15 es tornen a registrar al bloc que correspongui,
+      amb la data i el commit originals del repositori antic i amb les prediccions originals copiades
+      sense canvis. Només s'escriuen prediccions noves per a la feina nova (mètriques pendents, E4b, E5
+      i E6).
+  prediccions:
+    P1: Almenys un pas determinista mostrarà alguna discrepància a la primera execució que caldrà corregir
+      abans de complir R1. Probabilitat 0.70.
+    P2: Tots els models amb llavors compleixen R2 directament, sense necessitat de R3. Probabilitat 0.55.
+    P3: Si algun model no compleix R2, el compleix amb els hiperparàmetres antics (R3). Probabilitat 0.85.
+  data_registre: '2026-12-13'
+  empremta: 9d8921d52e0ec680f8342d88b4e6bba252e24b46e7891490e0e54e244a2472c0
+- id: D1
+  titol: Bootstrap per clústers en lloc de blocs de dia
+  data_original: '2026-11-24'
+  commit_original: 6516b29
+  despres_de_congelar: false
+  resultats_prova_coneguts: false
+  canvi: Bootstrap per blocs de dia (checklist original) substituït per bootstrap per clústers (intent
+    per als positius, bloc d'una hora per als negatius).
+  motiu: El període de prova total són 5 dies; amb blocs de dia hi hauria 5 unitats i cap plec en tindria
+    prou. Els positius es correlacionen per intent, no per dia.
+  impacte: Intervals més estrets que amb blocs de dia i amb la dependència que el Bloc 3 va documentar;
+    la longitud del bloc de negatius es contrasta com a sensibilitat.
+  regles: {}
+  prediccions: {}
+  nota: 'Entrada de configs/deviations.yaml del repositori amunozzar/aml-tfm, tornada a registrar segons
+    la regla R6 de D0: el text és l''original amb els accents restituïts i el punt decimal; l''original
+    no tenia regles ni prediccions. La numeració dels blocs és l''antiga: el Bloc 4 antic (ablació de
+    particions) i el Bloc 5 antic (protocol) són els blocs 3a i 3b d''aquest repositori.'
+  data_registre: '2026-12-14'
+  empremta: 59ed7c6684730e39f850084431648cea96287c4603a0e98ffae42aa858ae7c78
+- id: D2
+  titol: Tres plecs d'origen mòbil en lloc d'un sol tall
+  data_original: '2026-11-24'
+  commit_original: 6516b29
+  despres_de_congelar: false
+  resultats_prova_coneguts: true
+  canvi: El tall únic cronològic dels Blocs 0 a 4 es substitueix per tres plecs d'origen mòbil de 40 h
+    (validació) i 40 h (prova).
+  motiu: El Bloc 4 va mostrar que el rendiment depèn del nombre de positius d'entrenament (S1sub) i que
+    un sol tall té una prova de 2.3 dies.
+  impacte: El tall únic queda com a diagnòstic (clau split); els resultats del Bloc 4 no es reutilitzen
+    com a resultats finals.
+  regles: {}
+  prediccions: {}
+  nota: 'Entrada de configs/deviations.yaml del repositori amunozzar/aml-tfm, tornada a registrar segons
+    la regla R6 de D0: el text és l''original amb els accents restituïts i el punt decimal; l''original
+    no tenia regles ni prediccions. La numeració dels blocs és l''antiga: el Bloc 4 antic (ablació de
+    particions) i el Bloc 5 antic (protocol) són els blocs 3a i 3b d''aquest repositori.'
+  data_registre: '2026-12-14'
+  empremta: a20f87c3e5096e2a1d4294b73ee68c46a496744e4f05d17c7a559bc0d1d4b3b7
+- id: D3
+  titol: Solapament dels plecs F2 i F3 amb la prova antiga
+  data_original: '2026-11-24'
+  commit_original: 6516b29
+  despres_de_congelar: false
+  resultats_prova_coneguts: true
+  canvi: Els plecs F2 i F3 se solapen en part amb el test_core antic, que el Bloc 4 va avaluar amb F-mini.
+  motiu: La finestra de prova ha d'acabar al tall del tram final i tenir una durada comparable entre plecs.
+  impacte: La prova no és verge per a F-mini; cap decisió del protocol s'ha pres en funció d'una mètrica
+    de prova, però el solapament es reconeix a la memòria.
+  regles: {}
+  prediccions: {}
+  nota: 'Entrada de configs/deviations.yaml del repositori amunozzar/aml-tfm, tornada a registrar segons
+    la regla R6 de D0: el text és l''original amb els accents restituïts i el punt decimal; l''original
+    no tenia regles ni prediccions. La numeració dels blocs és l''antiga: el Bloc 4 antic (ablació de
+    particions) i el Bloc 5 antic (protocol) són els blocs 3a i 3b d''aquest repositori.'
+  data_registre: '2026-12-14'
+  empremta: 9d81098a0eeacd26811882eefcc3374376d1f8f8849d179163a037414f5617b7
+- id: D4
+  titol: Nombre d'arbres calibrat a cada plec
+  data_original: '2026-11-24'
+  commit_original: 6516b29
+  despres_de_congelar: false
+  resultats_prova_coneguts: false
+  canvi: El nombre d'arbres es calibra per parada anticipada a la validació de cada plec, no una sola
+    vegada amb S1.
+  motiu: En un entrenament expansiu el nombre òptim d'arbres depèn de la mida de l'entrenament.
+  impacte: Cap en la comparació entre models si tots usen la mateixa regla.
+  regles: {}
+  prediccions: {}
+  nota: 'Entrada de configs/deviations.yaml del repositori amunozzar/aml-tfm, tornada a registrar segons
+    la regla R6 de D0: el text és l''original amb els accents restituïts i el punt decimal; l''original
+    no tenia regles ni prediccions. La numeració dels blocs és l''antiga: el Bloc 4 antic (ablació de
+    particions) i el Bloc 5 antic (protocol) són els blocs 3a i 3b d''aquest repositori.'
+  data_registre: '2026-12-14'
+  empremta: b02fe313fcfa330c2c985f7079c4af327837303b520e1e3b5d8633d1d558cae3
+- id: D5
+  titol: Prevalença de referència de l'AP estandarditzada
+  data_original: '2026-11-24'
+  commit_original: 6516b29
+  despres_de_congelar: false
+  resultats_prova_coneguts: true
+  canvi: La prevalença de referència per estandarditzar l'AP passa de la del test_core antic a la de la
+    unió dels tres plecs de prova (valor congelat a protocol.yaml).
+  motiu: Les finestres de prova han canviat (D2); la referència ha de correspondre al conjunt on s'avalua.
+  impacte: Les AP estandarditzades dels Blocs 4 i 5 no són comparables en valor absolut; la comparació
+    entre models dins del Bloc 5 no es veu afectada.
+  regles: {}
+  prediccions: {}
+  nota: 'Entrada de configs/deviations.yaml del repositori amunozzar/aml-tfm, tornada a registrar segons
+    la regla R6 de D0: el text és l''original amb els accents restituïts i el punt decimal; l''original
+    no tenia regles ni prediccions. La numeració dels blocs és l''antiga: el Bloc 4 antic (ablació de
+    particions) i el Bloc 5 antic (protocol) són els blocs 3a i 3b d''aquest repositori.'
+  data_registre: '2026-12-14'
+  empremta: 2aef00c36428a3130b808bb0b84a835dddb9ba5055d4041f0d5c9ae8bd28cb9f
+- id: D6
+  titol: Pressupost d'alertes com a capacitat fixa per dia
+  data_original: '2026-11-24'
+  commit_original: 6516b29
+  despres_de_congelar: false
+  resultats_prova_coneguts: false
+  canvi: El pressupost operatiu de 240 alertes/dia deixa de ser proporcional al nombre de files de la
+    finestra (k = ceil(alertes_per_fila * files), amb la taxa fixada al Bloc 4) i passa a ser una capacitat
+    fixa per unitat de temps (k = ceil(240 * dies de la finestra)). Els pressupostos de sensibilitat (500,
+    1000 i 2000) segueixen la mateixa regla.
+  motiu: Les tres finestres de prova duren el mateix (40 h) però tenen 809174, 866417 i 634814 files.
+    Amb la regla per fila el pressupost seria d'unes 441, 472 i 346 alertes (aproximadament 265, 283 i
+    208 per dia) en lloc de 400 (240 per dia), i el sostre de recall k/P canviaria entre plecs per un
+    motiu que no depèn del model. La capacitat d'una plantilla d'analistes depèn del temps treballat,
+    no del volum de transaccions.
+  impacte: 'El punt operatiu de 240/dia i el seu sostre de recall són comparables entre plecs. El llindar
+    de validació k240 es fixa per donar 240 alertes/dia a la validació i el volum que genera al test (thrk_alerts_day)
+    és la mesura de deriva. Els valors a 240/dia del Bloc 4 (regla per fila) no es poden comparar en valor
+    absolut amb els del Bloc 5. Decisió presa abans de congelar i sense cap mètrica de model a la prova:
+    només es van veure recomptes de files i de positius de la taula descriptiva.'
+  regles: {}
+  prediccions: {}
+  nota: 'Entrada de configs/deviations.yaml del repositori amunozzar/aml-tfm, tornada a registrar segons
+    la regla R6 de D0: el text és l''original amb els accents restituïts i el punt decimal; l''original
+    no tenia regles ni prediccions. La numeració dels blocs és l''antiga: el Bloc 4 antic (ablació de
+    particions) i el Bloc 5 antic (protocol) són els blocs 3a i 3b d''aquest repositori.'
+  data_registre: '2026-12-14'
+  empremta: a5865f31dbbc714adc6bdd712ac2df81842023b58b6d0190f6a85afb66d2a2dc
+- id: D16
+  titol: Excepcions de paritat de l'anàlisi exploratòria (Bloc 2)
+  data_original: null
+  commit_original: null
+  canvi: La tasca «bloc2 paritat» compara dos fitxers amb una regla pròpia i en mostra el resultat com
+    a [AVÍS]. Al fitxer seguiment/minut_mes_carregat_per_dia.csv, el minut antic s'accepta si, amb les
+    dades noves, té el mateix nombre de transaccions que el màxim del seu dia. Al fitxer camuflatge/cribratge_dreceres.csv,
+    la marca antiga es recalcula amb la regla del codi antic a partir de les xifres del mateix fitxer
+    antic. La resta de columnes d'aquests dos fitxers i els altres 49 fitxers es continuen comparant amb
+    la regla R1 de D0.
+  motiu: 'La primera execució del Bloc 2 sobre les dades reals (2026-12-13) va donar paritat exacta en
+    49 dels 51 fitxers. Causa del primer fitxer: en tres dies hi ha minuts empatats amb el nombre màxim
+    de transaccions; el codi antic ordenava sense desempat i en triava un qualsevol, i el nou tria el
+    més primerenc. Les columnes dia i n coincideixen. Causa del segon fitxer: el fitxer antic c5b_shortcut_screen.csv
+    no reflecteix el codi antic final. La fila cur_paid=Saudi Riyal (lift del grup 3.4296 i quota de positius
+    0.0596) hi té la marca buida, però la regla del codi antic (lift de 3 o més i almenys el 5 % dels
+    positius) la marca com a enriquida. La regla i el fitxer es van modificar al mateix commit aebe38f
+    (2026-11-23) del repositori amunozzar/aml-tfm. Tornar a executar el codi antic sobre les dades reals
+    produeix la marca enriquida i deixa la resta del fitxer idèntic; la fila fmt=Wire només hi canvia
+    de posició, per un empat d''ordenació.'
+  impacte: 'Cap xifra numèrica no canvia. El cribratge de dreceres té cinc variables marcades en lloc
+    de les quatre del fitxer antic: ACH com a drecera, el riyal saudita com a variable enriquida i tres
+    exclusions estructurals (moneda diferent, Wire i Reinvestment). L''entrada es registra després de
+    conèixer la discrepància, però no afecta cap resultat de validació ni de prova.'
+  regles:
+    R1: Les dues excepcions només s'apliquen si totes les altres columnes dels dos fitxers compleixen
+      R1 de D0.
+    R2: La comparació atura el bloc (R4 de D0) si algun minut antic no és un màxim del seu dia o si alguna
+      marca recalculada no coincideix amb la nova.
+  prediccions:
+    P1: Amb les excepcions, «bloc2 paritat» dona OK en 49 fitxers i AVÍS en 2, sense cap ERROR. Probabilitat
+      0.95.
+  data_registre: '2026-12-13'
+  empremta: 5629bc0586afc556a330c44e7057591028742018a4a4dbf33234efb22ebc68b0
+- id: D7
+  titol: Experiment de finestres del grup 2 sense files censurades ni dades de prova
+  data_original: '2026-11-24'
+  commit_original: 1e8d7d2
+  despres_de_congelar: true
+  resultats_prova_coneguts: false
+  canvi: L'experiment de finestres del Grup 2 (W en 1 h, 6 h, 24 h, 72 h i 7 d) s'executa només amb files
+    anteriors al final de la validació del plec F1 (2022-09-06 00:00). Cada finestra es jutja només sobre
+    les files on està completament observada (ts >= origen + W) i és admissible si en aquest subconjunt
+    hi ha els positius mínims del protocol (train i val). Les finestres admissibles es comparen sobre
+    el subconjunt comú. La finestra de 7 d queda exclosa perquè no té cap fila amb història completa abans
+    de la validació de F1. La selecció fixa el signe a train i mesura AUC i AP a validació; tria 2 o 3
+    finestres amb valor absolut de la rho de Spearman <= 0.8 (sensibilitat 0.7 i 0.9).
+  motiu: Una finestra que no s'ha pogut observar sencera mesura el temps des de l'origen de les dades
+    i no el comportament del compte (les files properes a l'origen tenen menys història que W). Triar
+    finestres amb files censurades o amb dades de prova introduiria un biaix que el model aprendria com
+    a senyal. La regla es fixa abans d'executar l'experiment.
+  impacte: 'Cap sobre el protocol v1: no canvia plecs, mètriques, llindars ni pressupost, i no s''ha mirat
+    cap resultat de prova ni de cap model. Només decideix quines finestres de Grup 2 faran servir els
+    models nous (configs/features.yaml); la comparació amb xgb_mini (F-mini) segueix sent vàlida. Es marca
+    after_freeze: true per transparència, no perquè afecti el que es mesura.'
+  regles: {}
+  prediccions: {}
+  nota: 'Entrada de configs/deviations.yaml del repositori amunozzar/aml-tfm, tornada a registrar segons
+    la regla R6 de D0: el text és l''original amb els accents restituïts i el punt decimal; l''original
+    no tenia regles ni prediccions. La numeració dels blocs és l''antiga: el Bloc 6 antic (variables)
+    és el Bloc 4a d''aquest repositori, i el fitxer configs/features.yaml antic hi és configs/variables.yaml.'
+  data_registre: '2026-12-14'
+  empremta: d077e95886decbfcd31f28999e946a088c01fff277c5d811b4ef242164514fe3
+- id: D8
+  titol: Finestra de 24 hores per a l'estructura local del graf (grup 3)
+  data_original: '2026-11-24'
+  commit_original: 5c05aee
+  despres_de_congelar: true
+  resultats_prova_coneguts: false
+  canvi: 'Les variables locals del graf (Grup 3: cicles temporals i fan-in i fan-out a dos salts) es calculen
+    en una finestra de 24 h i no de 72 h com deia el checklist. L''historial de parella (nombre i recència
+    de les transaccions anteriors de la mateixa parella i de la parella inversa) no té finestra i usa
+    tota la història observada des de l''origen. Cada compte només aporta les seves darreres 50 arestes
+    de la finestra, amb desempat per tx_id.'
+  motiu: 'Pel mateix motiu que D7: amb el burn-in congelat de 24 h, una finestra de 72 h només està completament
+    observada en el 14 %, 50 % i 65 % del temps d''entrenament de F1, F2 i F3, de manera que el model
+    aprendria el temps des de l''origen com a senyal. El tope de 50 arestes acota el cost per transacció
+    i fa que el càlcul per lots i el de streaming siguin idèntics. L''historial sense finestra és una
+    limitació coneguda (les primeres files tenen menys història), compartida amb new_cp i gap_prev del
+    Grup 2 i atenuada pel burn-in.'
+  impacte: 'Cap sobre el protocol v1: no canvia plecs, mètriques, llindars ni pressupost, i no s''ha mirat
+    cap resultat de prova ni de cap model. La finestra de 72 h segueix disponible com a paràmetre (cycle_hours)
+    i es podria contrastar com a sensibilitat registrada a part.'
+  regles: {}
+  prediccions: {}
+  nota: 'Entrada de configs/deviations.yaml del repositori amunozzar/aml-tfm, tornada a registrar segons
+    la regla R6 de D0: el text és l''original amb els accents restituïts i el punt decimal; l''original
+    no tenia regles ni prediccions. La numeració dels blocs és l''antiga: el Bloc 6 antic (variables)
+    és el Bloc 4a d''aquest repositori, i el fitxer configs/features.yaml antic hi és configs/variables.yaml.
+    Noms nous: tx_id és id_transaccio, cycle_hours és HORES_GRAF, new_cp és contraparts_noves i gap_prev
+    és recencia.'
+  data_registre: '2026-12-14'
+  empremta: 69f7398d9f24453b19927556a3d37c8483ce0c057a4c34c4ebaeeffe26054e79
+- id: D9
+  titol: Sensibilitat al delta dels microlots i regla del delta d'operació
+  data_original: '2026-11-24'
+  commit_original: a24f787
+  despres_de_congelar: true
+  resultats_prova_coneguts: false
+  canvi: 'Experiment de sensibilitat al delta del micro-batch (Bloc 7). Per a delta en 60, 300, 900 i
+    3600 s es reconstrueixen les variables dels Grups 2 i 3 amb la mateixa definició de lot que el servei
+    (lots estrictament anteriors) i es reentrena xgboost amb els paràmetres de la línia de base, 300 arbres
+    fixos, sense aturada anticipada i diverses llavors. S''entrena NOMÉS amb el train de F1 i s''avalua
+    NOMÉS a la validació de F1; es carreguen únicament files amb ts anterior al final de la validació
+    de F1, de manera que cap fila de prova de cap plec entra a la funció. Regla d''operació: el delta
+    d''operació és el més gran tal que ell i tots els més petits tenen el recall a 240 alertes/dia i el
+    lift mitjans (entre llavors) com a mínim el 90 % dels del delta de referència de 60 s. Es reporta
+    a més la latència de detecció (mitjana i p95), el recall per tipologia, el rendiment i la vista de
+    lot.'
+  motiu: La validació dels plecs F2 i F3 coincideix amb el període de prova de F1 i F2 (origen mòbil).
+    Triar el delta amb aquestes validacions faria servir etiquetes de períodes que després es puntuen
+    com a prova; F1 és l'únic plec la validació del qual precedeix tots els períodes de prova, la mateixa
+    restricció que va seguir D7. El nombre d'arbres és fix perquè la selecció d'arbres amb la validació
+    faria dependre el model del delta. La tolerància del 10 % és una decisió de disseny que es fixa abans
+    de veure cap resultat.
+  impacte: 'Cap sobre el protocol v1: no canvia plecs, mètriques, llindars ni pressupost, i no s''ha mirat
+    cap resultat de prova. Només fixa el delta d''operació del servei a configs/microbatch.yaml. El delta
+    de referència (60 s, idèntic a la matriu del Bloc 6) segueix sent l''avaluació dels Blocs 8 i 9; els
+    altres delta s''informen com a sensibilitat. Es marca after_freeze: true per transparència, no perquè
+    afecti el que es mesura.'
+  regles: {}
+  prediccions: {}
+  nota: 'Entrada de configs/deviations.yaml del repositori amunozzar/aml-tfm, tornada a registrar segons
+    la regla R6 de D0: el text és l''original amb els accents restituïts; l''original no tenia regles
+    ni prediccions. La numeració dels blocs és l''antiga: el Bloc 7 antic (microlots) és el Bloc 4b d''aquest
+    repositori, i els Blocs 8 i 9 antics hi són els Blocs 5 i 6. El fitxer configs/microbatch.yaml antic
+    hi és configs/microlots.yaml. Noms nous: recall240 és recall a 240 alertes per dia.'
+  data_registre: '2026-12-14'
+  empremta: 1453379840ee1acb108183c40978b0572713eb776dba66c77dfc00aeb4048074
+- id: D10
+  titol: 'E0: motor de regles transparent ajustat sense etiquetes'
+  data_original: '2026-11-25'
+  commit_original: e928ac8
+  despres_de_congelar: true
+  resultats_prova_coneguts: false
+  canvi: 'E0 de l''escala d''ablació (Bloc 8): motor de regles transparent configs/rules.yaml amb sis
+    regles de senyal d''alerta clàssiques (import molt alt, estructuració, velocitat, ràfega de contraparts
+    noves, canvi de moneda amb import alt i canal d''alt risc amb import alt), cadascuna sobre variables
+    de la pròpia fila o de finestres estrictament anteriors de la matriu del Bloc 6. Els llindars són
+    quantils de les files de train de F1 (sense etiquetes), calculats una sola vegada i idèntics a tots
+    els plecs. La puntuació és la suma de pesos (iguals) de les regles activades. Signatura SHA-256 de
+    configs/rules.yaml: 6e6dc98dc7c331154f8f876d016028d0dbe90760cd47de24ee3d7d35a25341de.'
+  motiu: 'Una línia de base de regles ha de ser una pràctica realista i no un model entrenat: un motor
+    de regles de producció no es reentrena a cada plec, de manera que els llindars es fixen una sola vegada
+    amb el període més antic (el train de F1), que precedeix tots els períodes de validació i de prova.
+    Es fixen sense etiquetes perquè el resultat de l''E0 mesuri la regla experta i no un ajust encobert
+    a les dades. Les tipologies del generador no intervenen en la tria de les regles.'
+  impacte: 'Cap sobre el protocol v1: no canvia plecs, mètriques, llindars ni pressupost. No s''ha mirat
+    cap puntuació de l''E0 ni de l''E1 a la validació ni a la prova en registrar-la; els resultats de
+    prova del Bloc 5 (xgb_mini, ach i random) es coneixien abans però no han intervingut en la tria de
+    les regles ni dels quantils. Un canvi posterior de les regles exigeix una entrada nova i no es pot
+    presentar com a E0.'
+  regles: {}
+  prediccions: {}
+  nota: 'Entrada de configs/deviations.yaml del repositori amunozzar/aml-tfm, tornada a registrar segons
+    la regla R6 de D0: el text és l''original amb els accents restituïts; l''original no tenia regles
+    ni prediccions. La numeració dels blocs és l''antiga: el Bloc 8 antic és el Bloc 5 d''aquest repositori
+    i el Bloc 6 antic n''és el Bloc 4a. El fitxer configs/rules.yaml antic hi és configs/regles.yaml:
+    les mateixes sis regles i els mateixos llindars, amb els noms de columna nous (amt_usd és import_pagat_usd,
+    src_n_out_24h és g2_origen_sortides_24h, dst_n_in_24h és g2_desti_entrades_24h, src_new_cp_6h és g2_origen_contraparts_noves_6h,
+    cross_cur és g1_moneda_diferent i fmt és payment_format) i les claus en català. Signatura SHA-256
+    de configs/regles.yaml: 5e57b0892d3d8984b45388f692bb63196da52fa997fdb62ec7df42ac73dfed55. La tasca
+    «bloc5 comprova-regles» torna a calcular els llindars sense etiquetes i comprova que donen aquest
+    mateix fitxer.'
+  data_registre: '2026-12-14'
+  empremta: d09ec045b584a0f089f683239dc93c9ff804bf9c5218b8dd2100107150628980
+- id: D17
+  titol: Excepció de paritat de l'informe de l'E1 (Bloc 5a)
+  data_original: null
+  commit_original: null
+  canvi: La tasca «bloc5 paritat-5a» compara les files d'e1:0 de l'informe del protocol (resultats_llargs_5a.csv
+    contra results_long_b8a.csv antic) amb una tolerància relativa de 1e-4 en lloc de 1e-6, i en mostra
+    el resultat com a [AVÍS]. Les puntuacions i els llindars de l'E1 continuen amb la tolerància absoluta
+    de 1e-6 i la C triada a cada plec ha de ser idèntica. Tota la resta del Bloc 5a es continua comparant
+    amb la regla R1 de D0. L'E1 continua executant-se amb el nombre de fils per defecte de la biblioteca
+    de càlcul numèric.
+  motiu: 'La primera execució del Bloc 5a sobre les dades reals (2026-12-14) va donar paritat exacta a
+    les regles, a l''E0 i a la taula per regla, i les puntuacions de l''E1 a menys de 2.7e-7 de les antigues,
+    però l''informe de l''E1 va diferir fins a 7.6e-6 al punt i 2.6e-5 a un límit superior. La tasca «bloc5
+    diagnostic-e1» (plec F1) va donar: el codi nou executat dues vegades, 0; el codi antic i el nou executats
+    ara, 0, tant amb 16 fils com amb 1 fil; el codi nou amb 1 fil i amb 16 fils, 2.06e-6; les puntuacions
+    antigues desades i el codi antic executat ara, 2.61e-8. El codi nou fa, doncs, exactament el mateix
+    que l''antic, i la diferència ve de l''entorn numèric de l''execució antiga (2026-11-25): l''ordre
+    de les sumes de la biblioteca de càlcul numèric depèn dels fils i de la seva versió, i amb uns 800000
+    valors per plec una diferència de 1e-8 en les puntuacions basta per canviar l''ordre de transaccions
+    gairebé empatades. Es mantenen els fils per defecte perquè són els que reprodueixen millor l''execució
+    antiga (2.6e-8, enfront de 2.1e-6 amb un sol fil).'
+  impacte: 'Cap conclusió no canvia: la C triada, les iteracions i totes les mitjanes de l''informe de
+    l''E1 coincideixen fins al quart decimal amb les antigues. L''entrada es registra després de conèixer
+    la discrepància i no afecta cap altre model. La reproductibilitat de l''E1 entre màquines queda limitada
+    a l''ordre de 1e-6 en les puntuacions, i així s''ha de dir a la memòria.'
+  regles:
+    R1: L'excepció només s'aplica a les files d'e1:0 de l'informe; si superen la tolerància relativa de
+      1e-4, la comparació dona ERROR (R4 de D0).
+    R2: Les puntuacions de l'E1 han de continuar a menys de 1e-6 de les antigues i la C triada ha de ser
+      la mateixa a cada plec.
+    R3: L'excepció és vàlida mentre «bloc5 diagnostic-e1» doni 0 a les comparacions B (dues execucions),
+      D i E (codi antic i nou).
+  prediccions:
+    P1: Amb l'excepció, «bloc5 paritat-5a» dona 5 OK i 1 AVÍS, sense cap ERROR. Probabilitat 0.95.
+  data_registre: '2026-12-14'
+  empremta: 1ebc659cc0ee301a1aab98306b9735938d9c7bda77608aca962ee4dac0570415
+- id: D11
+  titol: 'E2, E3 i E4: XGBoost amb cerca d''hiperparàmetres per plec'
+  data_original: '2026-11-25'
+  commit_original: 91eabc1
+  despres_de_congelar: true
+  resultats_prova_coneguts: false
+  canvi: 'E2, E3 i E4 de l''escala d''ablació (Bloc 8): XGBoost sobre el Grup 1 (E2), els Grups 1 i 2
+    (E3) i els Grups 1, 2 i 3 (E4) de la matriu del Bloc 6. Els hiperparàmetres s''escullen per plec amb
+    Optuna (mostrejador TPE amb llavor 42, podador per mediana) maximitzant l''AP de la validació del
+    propi plec, amb 40 proves per plec i el mateix espai per als tres models (max_depth 3 a 8; learning_rate
+    0.03 a 0.3 (escala logarítmica); min_child_weight 1.0 a 100.0 (escala logarítmica); subsample 0.5
+    a 1.0; colsample_bytree 0.4 a 1.0; reg_lambda 0.1 a 100.0 (escala logarítmica); reg_alpha 0.001 a
+    10.0 (escala logarítmica)). La primera prova de cada estudi és la configuració de xgb_mini. scale_pos_weight
+    és negatius/positius del train del plec, parada anticipada de 50 rondes sobre l''AUC-PR de la validació
+    i un màxim de 1000 arbres. El model final de cada plec és el de la millor prova, sense reajustar.
+    Les llavors addicionals reutilitzen els hiperparàmetres de la llavor 0. Signatura SHA-256 de gbdt.SPEC:
+    be1e47c2397b5b6a3b4cd53cd378806695eceeeda3e5b95b26237987fb448a17.'
+  motiu: 'Cada esglaó de l''escala ha de canviar una sola cosa: l''E2 canvia només el model respecte de
+    l''E1, l''E3 afegeix les finestres i l''E4 el graf. El mateix espai, el mateix nombre de proves i
+    la mateixa llavor del mostrejador per als tres models eviten que una diferència entre esglaons reflecteixi
+    una cerca més afortunada. La cerca usa la validació del propi plec i no la d''altres plecs perquè
+    la validació de F2 i de F3 és el període de prova de F1 i de F2; D4 ja calibra el nombre d''arbres
+    per plec.'
+  impacte: 'Cap sobre el protocol v1: no canvia plecs, mètriques, llindars ni pressupost, i els llindars
+    es calculen amb la validació. En registrar-la es coneixien els resultats de prova de xgb_mini, ach,
+    random, E0 i E1, però cap no ha intervingut en l''espai de cerca ni en el nombre de proves, i no es
+    coneix cap resultat de prova d''E2, E3 ni E4. Un canvi de l''espai, del nombre de proves o de l''objectiu
+    exigeix una entrada nova i no es pot presentar com a E2, E3 o E4.'
+  regles: {}
+  prediccions: {}
+  nota: 'Entrada de configs/deviations.yaml del repositori amunozzar/aml-tfm, tornada a registrar segons
+    la regla R6 de D0: el text és l''original amb els accents restituïts; l''original no tenia regles
+    ni prediccions. La numeració dels blocs és l''antiga: el Bloc 8 antic és el Bloc 5 d''aquest repositori
+    i el Bloc 6 antic n''és el Bloc 4a. L''especificació gbdt.SPEC antiga és gbdt.ESPECIFICACIO, amb els
+    mateixos valors i les claus en català; la seva signatura SHA-256 és 06ca30d163d691a8b56220bb7339098f6a529fcd3db302a9cf953fa2a7e60738.
+    Els models s''entrenen a la GPU per D0; el dispositiu no forma part de l''especificació, i amb el
+    dispositiu cpu l''estudi d''Optuna reprodueix l''antic prova a prova («bloc5 diagnostic-escala»).'
+  data_registre: '2026-12-14'
+  empremta: 94d12ce3e9fb2420a5524a065ffa68b3e1a2be6eee875e3d5ef5c4d2f62ba39a
+- id: D12
+  titol: Sensibilitats S1, S2 i S3 de l'E3 i l'E4
+  data_original: '2026-11-25'
+  commit_original: 30f2611
+  despres_de_congelar: true
+  resultats_prova_coneguts: true
+  canvi: 'Tres anàlisis de sensibilitat de l''E3 i l''E4 (models e3_s1, e4_s1, e3_s2, e4_s2, e3_s3 i e4_s3),
+    cadascun amb cinc llavors. S1: es treuen 12 variables d''historial il·limitat (src_new_cp_1h, src_new_cp_6h,
+    src_new_cp_24h, src_gap_prev, dst_new_cp_1h, dst_new_cp_6h, dst_new_cp_24h, dst_gap_prev, g3_pair_n,
+    g3_pair_gap, g3_rev_n, g3_rev_gap), de manera que l''E3 queda amb 34 variables i l''E4 amb 38, i es
+    repeteix l''estudi d''Optuna de D11 per plec. S2: es repeteix l''estudi d''Optuna amb les mateixes
+    columnes i l''espai ampliat (max_depth fins a 12; min_child_weight fins a 300; reg_lambda fins a 300;
+    la resta igual). S3: es reajusten les cinc llavors amb parada anticipada de 150 rondes i els hiperparàmetres
+    de la llavor 0 del model principal, sense cerca nova. plecs, 40 proves, mostrejador TPE amb llavor
+    42, podador per mediana, primera prova igual que xgb_mini, màxim de 1000 arbres, scale_pos_weight
+    i objectiu de D11. Les llavors 1 a 4 de S1 i S2 reutilitzen els hiperparàmetres de la llavor 0 de
+    la pròpia variant. Signatura SHA-256 de sensitivity.SPEC12: e0e26fac05718ab5b25b41d477d35a17b5a624a3a6f47fa86e1a924750013093.'
+  motiu: A l'escala principal l'E3 i l'E4 trien la profunditat màxima permesa (8) en cinc dels sis estudis
+    (tres plecs per model) i, al plec F2, l'E3 s'acosta als límits de min_child_weight (94 de 100) i reg_lambda
+    (93 de 100), de manera que l'espai de D11 pot limitar el salt de l'E3 a l'E4 (Bergstra & Bengio, 2012).
+    Dotze variables creixen amb la durada de l'historial i poden derivar entre plecs (Gama et al., 2014).
+    L'E3 del plec F1 va donar resultats molt dispars entre llavors (AP estandarditzada de 0.164 a 0.239)
+    amb un nombre d'arbres entre 35 i 491, cosa que apunta a l'aturada anticipada de 50 rondes (Prechelt,
+    1998).
+  impacte: 'Cap sobre el protocol v1 ni sobre D11: l''escala principal es manté com a resultat de referència
+    i les variants es reporten com a sensibilitats, siguin quins siguin els resultats, sense substituir-la
+    ni escollir-ne la millor (Simmons et al., 2011). Es coneixien els resultats de prova de l''E2, l''E3
+    i l''E4 (cinc llavors) quan es va escriure aquest registre; els hiperparàmetres de les variants s''escullen
+    igualment només amb la validació. Regles de decisió fixades abans d''executar: l''AP estandarditzada
+    d''una llavor és la mitjana dels tres plecs; el soroll d''una família és el màxim menys el mínim de
+    les cinc llavors; una variant canvia el nivell d''un model si la diferència de mitjanes de cinc llavors
+    supera el soroll més gran de les dues famílies; l''ordre E2, E3, E4 és robust si amb una variant E3
+    menys E2 i E4 menys E3 superen tots dos el soroll més gran de les famílies implicades. Aquesta lectura
+    és la de la mitjana de tres plecs; la dispersió per plec es reporta a part, sense regla de decisió:
+    a l''escala principal el rang entre llavors de l''AP estandarditzada de l''E3 al plec F1 és 0.0753
+    i es compararà amb el de S3.'
+  regles: {}
+  prediccions: {}
+  nota: 'Entrada de configs/deviations.yaml del repositori amunozzar/aml-tfm, tornada a registrar segons
+    la regla R6 de D0: el text és l''original amb els accents restituïts i el punt decimal; l''original
+    no tenia camps de regles ni de prediccions (les regles de decisió són dins de l''impacte i es mantenen
+    sense canvis). La numeració dels blocs és l''antiga: el Bloc 8 antic és el Bloc 5 d''aquest repositori,
+    el Bloc 6 antic n''és el Bloc 4a i el Bloc 5 antic (models en el format del protocol) n''és el Bloc
+    3c. Noms nous de les variables: src_new_cp_W és g2_origen_contraparts_noves_W, dst_new_cp_W és g2_desti_contraparts_noves_W,
+    src_gap_prev és g2_origen_recencia, dst_gap_prev és g2_desti_recencia, g3_pair_n és g3_parella_n,
+    g3_pair_gap és g3_parella_recencia, g3_rev_n és g3_inversa_n i g3_rev_gap és g3_inversa_recencia.
+    Les xifres citades al motiu són les del repositori antic. L''especificació nova és variants.ESPECIFICACIO_D12
+    (els mateixos valors, claus en català i la signatura nova de D11); la seva signatura SHA-256 és af35be15107f13ea0bd2846491fd4797fcf503c73e4d955b26db8a64894c2cd2.
+    Els models s''entrenen a la GPU (D0).'
+  data_registre: '2026-12-14'
+  empremta: 95973a6f6ec25cb160182513be0ab578a96766deeaa735aab8a253721ee11b45
+- id: D13
+  titol: Descomposició S4 i S5 de l'E4
+  data_original: '2026-12-11'
+  commit_original: 0811fd5
+  despres_de_congelar: true
+  resultats_prova_coneguts: true
+  canvi: 'Dos models de descomposició de l''E4 (e4_s4 i e4_s5), cadascun amb cinc llavors. S4: es treuen
+    només les quatre variables d''historial del parell (g3_pair_n, g3_pair_gap, g3_rev_n, g3_rev_gap),
+    de manera que l''E4 queda amb 46 variables. S5: es treuen només les vuit variables d''historial del
+    Grup 2 (src_new_cp_1h, src_new_cp_6h, src_new_cp_24h, src_gap_prev, dst_new_cp_1h, dst_new_cp_6h,
+    dst_new_cp_24h, dst_gap_prev), de manera que l''E4 queda amb 42 variables. En totes dues es repeteix
+    l''estudi d''Optuna de D11 per plec amb l''especificació de D11 sense cap canvi (plecs, 40 proves,
+    mostrejador TPE amb llavor 42, podador per mediana, primera prova igual que xgb_mini, màxim de 1000
+    arbres, parada anticipada de 50 rondes, espai de cerca, scale_pos_weight i objectiu de D11); les llavors
+    1 a 4 reutilitzen els hiperparàmetres de la llavor 0 de la pròpia variant. Signatura SHA-256 de decomposition.SPEC13:
+    010d3f6c38d825137bf15bca78fb9e4349d3d38960067718cbcd09c914ced25c.'
+  motiu: 'A D12 la variant S1 va treure alhora les vuit variables d''historial del Grup 2 i les quatre
+    del parell: l''AP estandarditzada mitjana de cinc llavors va caure de 0.2496 a 0.1829 a l''E3 i de
+    0.4158 a 0.1851 a l''E4, i E4 menys E3 va quedar en +0.0022, dins del soroll. No es pot atribuir la
+    caiguda de l''E4 a un dels dos grups. Separar-los diu si el salt de l''E3 a l''E4 depèn de l''historial
+    del parell, que és el que les dades sintètiques poden haver fet més fàcil de detectar (Altman et al.,
+    2023).'
+  impacte: 'Cap sobre el protocol v1, D11 ni D12: l''escala principal es manté com a resultat de referència
+    i les variants es reporten com a sensibilitats, siguin quins siguin els resultats (Simmons et al.,
+    2011). Es coneixien els resultats de prova de l''E2, l''E3 i l''E4 i de les variants de D12 quan es
+    va escriure aquest registre; els hiperparàmetres s''escullen igualment només amb la validació. Regles
+    de decisió fixades abans d''executar: l''AP estandarditzada d''una llavor és la mitjana dels tres
+    plecs; el soroll d''una família és el màxim menys el mínim de les cinc llavors; una variant canvia
+    el nivell de l''E4 si la diferència de mitjanes de cinc llavors amb l''E4 principal supera el soroll
+    més gran de les dues famílies; les variables del parell expliquen el salt de l''E3 a l''E4 si e4_s4
+    canvia el nivell de l''E4 i la seva mitjana menys la de l''E3 principal no supera el soroll més gran
+    de les dues famílies; les variables d''historial del Grup 2 són necessàries a l''E4 si e4_s5 en canvia
+    el nivell. Sense regla de decisió, només descriptiu: la suma de les caigudes de S4 i S5 es compara
+    amb la de S1 (0.2308).'
+  regles: {}
+  prediccions: {}
+  nota: 'Entrada de configs/deviations.yaml del repositori amunozzar/aml-tfm, tornada a registrar segons
+    la regla R6 de D0: el text és l''original amb els accents restituïts i el punt decimal; l''original
+    no tenia camps de regles ni de prediccions (les regles de decisió són dins de l''impacte i es mantenen
+    sense canvis). La numeració dels blocs és l''antiga: el Bloc 8 antic és el Bloc 5 d''aquest repositori,
+    el Bloc 6 antic n''és el Bloc 4a i el Bloc 5 antic (models en el format del protocol) n''és el Bloc
+    3c. Noms nous de les variables: src_new_cp_W és g2_origen_contraparts_noves_W, dst_new_cp_W és g2_desti_contraparts_noves_W,
+    src_gap_prev és g2_origen_recencia, dst_gap_prev és g2_desti_recencia, g3_pair_n és g3_parella_n,
+    g3_pair_gap és g3_parella_recencia, g3_rev_n és g3_inversa_n i g3_rev_gap és g3_inversa_recencia.
+    Les xifres citades al motiu són les del repositori antic. L''especificació nova és variants.ESPECIFICACIO_D13;
+    la seva signatura SHA-256 és 31f7d3e3143b85cb6b7122a3f42b2d5e0e48ceab7d5ecf7a8154a072c9691be2. Al
+    repositori nou, la caiguda de S1 de la comparació descriptiva es calcula amb els models nous. Els
+    models s''entrenen a la GPU (D0).'
+  data_registre: '2026-12-14'
+  empremta: 08ae841cac0b1611c2ec7800d6a58c3535146fa3c6c9ef9673813873ccaac205
+- id: D18
+  titol: Excepció de paritat de l'estudi d'e4_s2 a la GPU (Bloc 5c)
+  data_original: null
+  commit_original: null
+  canvi: La tasca «bloc5 paritat-5c» aplica la regla R2 de D0 a e4_s2 com fins ara, però si falla i la
+    diferència entre les mitjanes de cinc llavors no supera dues vegades el soroll més gran de les dues
+    famílies, en mostra el resultat com a [AVÍS] en lloc de [ERROR]. L'excepció només s'aplica a e4_s2.
+    Tots els altres models i variants continuen amb la regla R2 sense canvis, i el model continua entrenant-se
+    a la GPU (D0).
+  motiu: 'La primera execució del Bloc 5c sobre les dades reals (2026-12-14) va donar la regla R2 correcta
+    a set de les vuit variants, però e4_s2 va donar una AP estandarditzada mitjana de 0.4040 contra 0.4188
+    a l''antic (diferència -0.0148, soroll més gran 0.0130). Diagnòstic segons les regles R3 i R4 de D0.
+    Primer, «bloc5 diagnostic-escala --mode estudi-cpu» va reproduir exactament a la CPU els tres estudis
+    antics d''e4_s2 (F1, F2 i F3: les 40 proves amb les seves 12 columnes i el model triat, de 61, 266
+    i 156 arbres, a les proves 19, 35 i 39): el codi nou fa el mateix que l''antic. Segon, «bloc5 diagnostic-escala
+    --mode parametres-antics» va entrenar el model nou a la GPU amb els hiperparàmetres antics de cada
+    plec i va donar 0.4165 contra 0.4188 (diferència -0.0023, soroll 0.0152): la regla R2 es compleix.
+    La diferència ve, doncs, de l''estudi d''Optuna a la GPU, que segueix un altre camí i tria uns altres
+    hiperparàmetres. S2 és l''única variant amb l''espai de cerca ampliat (arbres fins a profunditat 12),
+    on les diferències entre els histogrames de la GPU i de la CPU pesen més. Com que les llavors 1 a
+    4 reutilitzen els hiperparàmetres de la llavor 0, el soroll de la família només mesura la variació
+    entre llavors i no la de la tria d''hiperparàmetres, de manera que un estudi diferent desplaça tota
+    la família.'
+  impacte: 'Cap conclusió de D12 ni de D13 no canvia: S2 continua sense canviar el nivell de l''E4 i l''ordre
+    E2, E3, E4 continua sent robust amb S2. L''entrada es registra després de conèixer la discrepància
+    i del diagnòstic, i no afecta cap altre model. A la memòria cal dir que les famílies de cinc llavors
+    amb un sol estudi mesuren el soroll de llavor però no el de la cerca d''hiperparàmetres, i que a e4_s2
+    la cerca a la GPU dona una AP estandarditzada 0.0148 més baixa que la cerca antiga a la CPU.'
+  regles:
+    R1: L'excepció només s'aplica a e4_s2; si la diferència supera dues vegades el soroll més gran, la
+      comparació dona ERROR (R4 de D0).
+    R2: L'excepció és vàlida mentre «bloc5 diagnostic-escala --model e4_s2 --mode estudi-cpu» reprodueixi
+      els tres plecs i «--mode parametres-antics» compleixi la regla R2.
+  prediccions:
+    P1: Amb l'excepció, «bloc5 paritat-5c» dona 18 OK, 2 avisos i cap error. Probabilitat 0.97.
+  data_registre: '2026-12-14'
+  empremta: 9aff0f2ca2b67912fa4b2e6ec897aee9d18fe57c4fd181b4fa400016702fc868
+- id: D14
+  titol: E4 sense ponderar els positius (S6) i calibratge isotònic
+  data_original: '2026-12-12'
+  commit_original: 6b6b6d3
+  despres_de_congelar: true
+  resultats_prova_coneguts: true
+  canvi: 'Un model nou, e4_s6: l''E4 amb les 50 variables i l''especificació de D11 sense cap canvi (plecs,
+    40 proves, mostrejador TPE amb llavor 42, podador per mediana, primera prova igual que xgb_mini, màxim
+    de 1000 arbres, parada anticipada de 50 rondes, espai de cerca, variables i objectiu de D11) excepte
+    scale_pos_weight, que passa de negatius/positius del train a 1; cinc llavors, les 1 a 4 amb els hiperparàmetres
+    de la llavor 0 de la pròpia variant. A més, calibratge isotònic de l''E4 i d''e4_s6 per a cada plec
+    i llavor, ajustat només amb la validació del mateix plec i avaluat al nucli de prova; les alertes
+    es continuen triant amb la puntuació crua i la probabilitat calibrada només s''informa. Mètriques:
+    Brier, ECE amb 10 grups de la mateixa mida i quocient entre la probabilitat mitjana i la prevalença.
+    Paritat: les probabilitats calibrades del motor de servei han de coincidir amb les fora de línia (rtol
+    1e-5, atol 1e-6) per a delta 60 i 900 s. Signatura SHA-256 de calibration.SPEC14: 7ef3904c40d5ad1b7192bf6adbdbcc24bb4ad42286a55e91591518f85652f469.'
+  motiu: L'escala principal pondera els positius (scale_pos_weight de l'ordre de mil), cosa que pot ajudar
+    a ordenar però fa que la puntuació sobreestimi la probabilitat de blanqueig. La plataforma ha de mostrar
+    una probabilitat interpretable i cal saber si ponderar millora l'ordenació o només la descalibra (Niculescu-Mizil
+    i Caruana, 2005).
+  impacte: 'Cap sobre el protocol v1, D11, D12 ni D13: l''escala principal i les alertes no canvien. Es
+    coneixien els resultats de prova de l''E2, l''E3, l''E4 i de les variants de D12 i D13 quan es va
+    escriure aquest registre. Regles fixades abans d''executar. Regla A: el calibratge és útil per a un
+    model si redueix el Brier del test respecte de la puntuació crua en almenys 13 de les 15 combinacions
+    de plec i llavor. Regla B: e4_s6 canvia el nivell de l''E4 si la diferència de les mitjanes de cinc
+    llavors de l''AP estandarditzada (mitjana dels tres plecs) supera el soroll més gran de les dues famílies
+    (màxim menys mínim). Regla C: amb el mateix criteri de soroll sobre el Brier calibrat (mitjana dels
+    tres plecs per llavor), es diu quina de les dues probabilitats finals és millor o que són equivalents.
+    Paritat: correcta o no. Les xifres es reporten siguin quines siguin.'
+  regles: {}
+  prediccions: {}
+  nota: 'Entrada de configs/deviations.yaml del repositori amunozzar/aml-tfm, tornada a registrar segons
+    la regla R6 de D0: el text és l''original amb els accents restituïts; l''original no tenia camps de
+    regles ni de prediccions (les regles de decisió són dins de l''impacte i es mantenen sense canvis).
+    El Bloc 8 antic és el Bloc 5 d''aquest repositori. Noms nous: calibration.SPEC14 és variants.ESPECIFICACIO_D14
+    (variant s6 i secció calibratge), el codi del calibratge és models.calibratge, el test és el nucli
+    de prova i calib_long.csv és calibratge_llarg.csv. La signatura SHA-256 de l''especificació nova és
+    7151b834963bd3f8efcd8aac3ca619a463cdb3430191ff76503fed5d9cd70a92. Els models s''entrenen a la GPU
+    (D0); el calibratge i les seves mètriques no depenen del dispositiu.'
+  data_registre: '2026-12-14'
+  empremta: cda6083c5033e267519cf8eda37c560db0c4b4597b06b25725e544b52697b38e
+- id: D19
+  titol: 'E4b: e4_s6 més les variables del Graph Feature Preprocessor (Bloc 6)'
+  data_original: null
+  commit_original: null
+  canvi: 'Model nou de l''escala, l''E4b (e4_gfp): e4_s6 (especificació de D11 amb scale_pos_weight =
+    1, D14) amb 52 variables més del Graph Feature Preprocessor de Snap ML 1.15.6 (Blanuša et al., 2024),
+    calculades a l''entorn auxiliar venv-gfp de WSL (Python 3.11, numpy 1.26 i libgomp1), perquè Snap
+    ML no té paquets per a Python 3.13 i el paquet de Windows no inclou la part compilada del preprocessador.
+    Configuració (configs/gfp.yaml, signatura SHA-256 be76a108462f1327aae59ca292ea332386b56680c91ab1fd73dca85b1ac2a876):
+    finestra de 24 hores per al graf i per a tots els patrons (com la D8); set patrons (ventall d''entrada
+    i de sortida, grau d''entrada i de sortida, dispersió i concentració, cicle temporal i cicle simple
+    de longitud màxima 10) comptats en quatre caixes de mida (2, 3 a 4, 5 a 9 i 10 o més); i fan, grau,
+    quocient, mitjana, suma i variància de l''import pagat en USD de les sortides i les entrades de l''origen
+    i del destí. Semàntica temporal: les arestes s''envien d''una en una en ordre de marca de temps i,
+    dins del minut, d''id ascendent; cada aresta veu les anteriors i ella mateixa. Variants: e4_gfp_sp
+    (sense les quatre variables de l''historial de la parella) i e4_gfp_inv (variables calculades amb
+    l''ordre d''id descendent dins del minut). Tres plecs, cinc llavors, cerca d''hiperparàmetres amb
+    la llavor 0 com a D11. Només fora de línia: l''E4b no entra a la plataforma.'
+  motiu: La literatura considera que la comparació justa entre models de grafs i models tabulars ha d'incloure
+    un model d'arbres amb variables de subgrafs calculades per una eina especialitzada (Blanuša et al.,
+    2024; Egressy et al., 2024). L'E4b respon si aquests patrons aporten informació més enllà de les variables
+    de graf dissenyades al Bloc 4, i serveix de referència per a l'E5 i l'E6.
+  impacte: 'Diferència declarada respecte del Bloc 4: el preprocessador no pot calcular les variables
+    d''una aresta sense inserir-la, de manera que dins del mateix minut una aresta veu les que la precedeixen
+    en l''ordre d''id, mentre que les variables del Bloc 4 exclouen tot el minut. A les dades, el 10,24
+    % (519.929) de les transaccions comparteixen un compte amb una transacció anterior del mateix minut.
+    La variant e4_gfp_inv mesura si aquesta informació influeix en el resultat. La prova de truncament
+    (prefixos tallats a mig minut) ha de ser exacta. Les variables es van calcular abans d''aquest registre,
+    sense fer servir cap etiqueta: prova pilot de 93 us per aresta (regla fixada abans: mantenir la longitud
+    10 dels cicles simples si la projecció no passava de 4 hores per ordenació); càlcul complet de 1.271
+    s (ordre directe) i 1.250 s (ordre invers), amb els dos truncaments exactes a mig minut; dues variables
+    constants (dispersió i concentració i cicle temporal de mida 10 o més), que es mantenen; el 17,19
+    % de les transaccions té alguna variable diferent entre les dues ordenacions. Es coneixen els resultats
+    de prova de l''E0 a l''E4 i de les variants de D12 a D14.'
+  regles:
+    A: L'E4b (e4_gfp) canvia el nivell d'e4_s6 si la diferència de les mitjanes de cinc llavors de l'AP
+      estandarditzada (mitjana dels tres plecs) supera el soroll més gran de les dues famílies (màxim
+      menys mínim). Es reporta el sentit.
+    B: Els patrons substitueixen l'historial de la parella si e4_gfp_sp no queda per sota d'e4_s6 més
+      enllà del soroll més gran.
+    C: L'ordre dins del minut influeix si e4_gfp_inv canvia el nivell d'e4_gfp amb el mateix criteri.
+      Si és així, l'AP de l'E4b es reporta com una fita superior.
+    D: Si la prova de truncament no és exacta, no s'entrena cap model (R4 de D0). Es va complir abans
+      del registre.
+  prediccions:
+    P1: L'E4b supera e4_s6 més enllà del soroll (regla A, millor). Probabilitat 0.30.
+    P2: Els patrons no substitueixen l'historial de la parella (regla B, no). Probabilitat 0.70.
+    P3: L'ordre dins del minut no influeix (regla C, no). Probabilitat 0.75.
+    P4: L'E4b sense parella (e4_gfp_sp) queda per sota de l'E4b (e4_gfp) més enllà del soroll (descriptiu,
+      amb el mateix criteri). Probabilitat 0.75.
+  nota: La signatura SHA-256 de l'especificació (models.variants.ESPECIFICACIO_D19) és c6141a37b39cd4507c144e090ce2cd9b6e709eb2ccd47fbaf2cb979941f47842.
+  data_registre: '2026-12-15'
+  empremta: b5c8dc709ac47b4d3eb79d90cee309be8e25d50012ce14c7d0a18e6250d58218
+- id: D20
+  titol: E4b amb ordre aleatori dins del minut i diagnòstic de l'ordre del fitxer (Bloc 6c)
+  data_original: null
+  commit_original: null
+  canvi: 'Variant nova de l''E4b, e4_gfp_alea: les 52 variables del Graph Feature Preprocessor es tornen
+    a calcular amb la mateixa configuració de D19 (configs/gfp.yaml, signatura be76a108462f1327aae59ca292ea332386b56680c91ab1fd73dca85b1ac2a876)
+    però, dins del minut, en l''ordre d''una clau pseudoaleatòria splitmix64 de l''id_transaccio amb la
+    llavor 20261215 (prefix gfpa_). La clau no depèn de cap versió de numpy, i «bloc6 gfp-comprova» verifica
+    amb l''empremta SHA-256 de la seqüència d''ids que l''script ha fet servir aquest ordre. Mateixa especificació
+    de model que e4_gfp (D11 amb scale_pos_weight = 1, D14), tres plecs i cinc llavors, amb cerca d''hiperparàmetres
+    a la llavor 0. Tasca nova «bloc6 diagnostic-ordre», que descriu l''ordre del fitxer sense entrenar
+    cap model: ordre global de les files, posició de les il·lícites dins del minut, agrupament de comptes
+    i d''il·lícites i ordre del flux dels diners. L''E4b de referència per als blocs següents (E5, E6,
+    explicabilitat i comparacions) és e4_gfp_alea, sigui quin sigui el resultat; e4_gfp es reporta com
+    a fita superior (regla C de D19).'
+  motiu: 'La regla C de D19 va ser sí: amb l''ordre invers dins del minut, l''AP estandarditzada de l''E4b
+    baixa 0,0712, unes sis vegades el soroll, de manera que l''ordre de les files del CSV dins del minut
+    explica una part important de la millora de l''E4b (+0,0959 sobre e4_s6). Aquest ordre pot ser l''ordre
+    real d''arribada (H1) o un artefacte de com es va escriure el fitxer (H2), i les dues ordenacions
+    de D19 no ho distingeixen. Un ordre aleatori dins del minut és l''única referència que no depèn del
+    fitxer: conserva l''efecte de veure una part del mateix minut i elimina la informació de l''ordre.
+    Fixar-lo com a referència abans de veure el diagnòstic evita que la tria depengui dels resultats (Simmons
+    et al., 2011).'
+  impacte: 'Les variables de D19 i els resultats d''e4_gfp, e4_gfp_sp i e4_gfp_inv no canvien. Es coneixen
+    els resultats de D19 (mitjanes de cinc llavors: e4_s6 0,4812, e4_gfp 0,5771, e4_gfp_sp 0,4799 i e4_gfp_inv
+    0,5059), però no les variables de l''ordre aleatori ni el diagnòstic, que es calculen després d''aquest
+    registre. Es fa servir una sola permutació: la variància que hi afegiria una altra llavor de l''ordre
+    no es mesura i es declara com a limitació. El diagnòstic fa servir les etiquetes de tot el període,
+    però només per descriure el fitxer: no tria cap model ni cap hiperparàmetre. Comprovació prèvia amb
+    Snap ML 1.15.6: no és possible una versió exacta que exclogui tot el minut com les variables del Bloc
+    4, perquè transform sempre insereix l''aresta i, encara que els patrons ignoren les arestes amb una
+    marca de temps posterior, les estadístiques de vèrtex les compten; per això no es fa cap variant estricta,
+    i la comparació amb l''E5 i l''E6, que exclouen el minut, ho haurà de declarar.'
+  regles:
+    E: L'ordre del fitxer aporta informació més enllà d'un ordre aleatori si e4_gfp supera e4_gfp_alea
+      més enllà del soroll més gran de les dues famílies (diferència de les mitjanes de cinc llavors de
+      l'AP estandarditzada, mitjana dels tres plecs, contra el màxim menys el mínim).
+    F: L'E4b amb ordre aleatori (e4_gfp_alea) canvia el nivell d'e4_s6 amb el mateix criteri. Es reporta
+      el sentit.
+    G: 'Diagnòstic de l''ordre: (a) la posició dins del minut està associada a l''etiqueta si el valor
+      absolut del z de Wilcoxon estratificat per minut (van Elteren, 1960) supera 3; (b) el fitxer agrupa
+      una propietat si les parelles consecutives del minut que la comparteixen superen el doble de les
+      esperades sota un ordre aleatori; (c) l''ordre segueix el flux dels diners si el límit inferior
+      de l''interval de Wilson del 95 % (Wilson, 1927) de la proporció de parelles entrada i sortida d''un
+      mateix compte amb l''entrada primer supera 0,5, i hi va en contra si el superior no arriba a 0,5.'
+    H: 'Lectura: si E és no, els dos ordres són equivalents; si E és sí i (a) és sí, e4_gfp aprofita un
+      artefacte del fitxer i no és una fita realista; si E és sí, (a) és no i (c) dins dels intents segueix
+      el flux, e4_gfp és la fita d''un sistema que conegués l''ordre exacte d''arribada; en qualsevol
+      altre cas, l''avantatge d''e4_gfp es tracta com un artefacte del fitxer.'
+    I: Si la prova de truncament de l'ordre aleatori no és exacta o l'empremta de l'ordre no és la de
+      la llavor registrada, no s'entrena cap model (R4 de D0).
+  prediccions:
+    P5: La regla E és sí (l'ordre del fitxer aporta informació). Probabilitat 0.65.
+    P6: La regla F és sí, millor (e4_gfp_alea supera e4_s6 més enllà del soroll). Probabilitat 0.85.
+    P7: e4_gfp_alea supera e4_gfp_inv més enllà del soroll (descriptiu). Probabilitat 0.50.
+    P8: 'Diagnòstic (a): la posició dins del minut està associada a l''etiqueta. Probabilitat 0.50.'
+    P9: 'Diagnòstic (b): el fitxer agrupa les il·lícites dins del minut. Probabilitat 0.60.'
+    P10: 'Diagnòstic (c): dins dels intents, l''ordre segueix el flux dels diners. Probabilitat 0.45.'
+    P11: 'Temps: el càlcul de l''ordre aleatori dura entre 18 i 26 minuts (probabilitat 0.75) i l''entrenament
+      d''e4_gfp_alea, entre 6 i 12 minuts (probabilitat 0.75).'
+  nota: La signatura SHA-256 de l'especificació (models.variants.ESPECIFICACIO_D20) és 54ffe214a41351cbe02cdda0e1f4a2946d11055468b2d21cdd9ca9a0da29cf8f.
+  data_registre: '2026-12-15'
+  empremta: 37e8828564ac2c6de9f9df092d0d0f7edf6b14615afe440b4174b163b8a5fa3f
+- id: D21
+  titol: 'E5: GraphSAGE amb atributs d''aresta sobre el graf temporal estricte (Bloc 7)'
+  data_original: null
+  commit_original: null
+  canvi: 'Model nou E5 (models.gnn.SageAresta): GraphSAGE de dues capes amb agregació per la mitjana;
+    el missatge de cada veí inclou els atributs de l''aresta (grup 1, preparat com a l''E1 amb l''entrenament
+    de cada plec) i la seva antiguitat a la finestra, i cada compte només rep missatges de les seves arestes
+    d''entrada. Atributs dels comptes: log1p dels graus d''entrada i de sortida a la finestra, dividit
+    per 5. El classificador rep les representacions dels dos comptes i el grup 1 de la transacció. Graf
+    temporal estricte: una transacció del minut m veu les arestes dels minuts [m - 1440, m), mai les del
+    mateix minut; mostreig determinista dels 10 veïns d''entrada més recents a cada capa. Pèrdua d''entropia
+    creuada amb pes w per a les il·lícites. Graella de 16 configuracions a la llavor 0 de cada plec (w
+    {1, 6}, mida oculta {64, 128}, taxa {0.001, 0.003}, abandonament {0, 0.2}), Adam, lots de 2048, com
+    a màxim 8 èpoques amb parada anticipada per l''AP de validació i paciència 2; tria per l''AP de validació
+    (empat: la primera de la graella); les llavors 1 a 4 reutilitzen la configuració triada. Determinisme:
+    algorismes deterministes de torch i CUBLAS_WORKSPACE_CONFIG. Regles de decisió J, K i L amb el criteri
+    del soroll de D0.'
+  motiu: 'Primer model de graf après de l''escala: mesura què aporta aprendre del veïnatge temporal dels
+    comptes respecte de les variables fetes a mà (E2 a E4b), amb la mateixa regla del mateix minut que
+    el Bloc 4 i la plataforma, de manera que l''artefacte de l''ordre del fitxer (D20) no hi pot entrar.
+    Es deixa el pas de missatges invers, els identificadors de l''ego i la numeració de ports per a l''E6
+    (Egressy et al., 2024), perquè la comparació entre l''E5 i l''E6 mesuri què aporten. El pes de les
+    il·lícites entra a la graella (opció C del Bloc 7) perquè una xarxa entrenada per lots rep molt poc
+    senyal de la classe minoritària, a diferència d''un GBDT, i la implementació de referència de Multi-GNN
+    pondera la pèrdua.'
+  impacte: 'Fets anteriors al registre, sense cap etiqueta: «bloc7 comprova-graf» va donar 0 discrepàncies
+    del mostreig i dels graus contra una referència numpy en 2000 nodes, i la puntuació de les transaccions
+    de tres minuts de la prova de F3 no va canviar gens (0.0) en canviar a l''atzar tot el que passa des
+    del seu minut, mentre que sí que va canviar (entre 3.1e-02 i 4.7e-02) en canviar l''hora anterior.
+    Graf: 5078345 arestes, 515088 comptes; en una mostra de transaccions, el compte d''origen no té cap
+    entrada a la finestra en el 39.27 % dels casos i en té més de 10 en el 4.08 %; el destí, en el 17.68
+    % i l''1.21 %. Pilot a la RTX 3080 amb la configuració més gran: 17.9 ms per pas, 210057 files per
+    segon a la puntuació, 2.30 GB de memòria màxima, i una projecció del pitjor cas de 2.5 h (graella
+    2.0 h i llavors 0.5 h). La regla de pressupost fixada abans del pilot (fins a 12 h, es manté l''especificació)
+    manté 8 èpoques i 10 veïns. Es coneixen els resultats dels models anteriors (mitjanes de cinc llavors:
+    E2 0.0680, e4_s6 0.4812, e4_gfp_alea 0.5308), però cap resultat de l''E5. L''E5 no veu el mateix minut
+    i e4_gfp_alea sí (de mitjana la meitat), cosa que afavoreix e4_gfp_alea a la regla L. torch 2.14.0
+    amb CUDA 12.6 (requirements-gnn.txt).'
+  regles:
+    J: L'E5 canvia el nivell de l'E2 si la diferència de les mitjanes de cinc llavors de l'AP estandarditzada
+      (mitjana dels tres plecs) supera el soroll més gran de les dues famílies. Es reporta el sentit.
+    K: L'E5 canvia el nivell d'e4_s6, amb el mateix criteri i el sentit.
+    L: L'E5 canvia el nivell d'e4_gfp_alea, l'E4b de referència, amb el mateix criteri i el sentit; la
+      comparació declara que l'E4b veu una part del mateix minut i l'E5 no.
+    M: 'Descriptiu: la configuració triada a cada plec (pes de les il·lícites, mida, taxa, abandonament
+      i època).'
+  prediccions:
+    P12: 'Regla J: l''E5 supera l''E2 més enllà del soroll. Probabilitat 0.90.'
+    P13: 'Regla K: l''E5 queda per sota d''e4_s6 més enllà del soroll. Probabilitat 0.85.'
+    P14: 'Regla L: l''E5 queda per sota d''e4_gfp_alea més enllà del soroll. Probabilitat 0.92.'
+    P15: L'E5 supera l'E3 (0.2368) en mitjana de cinc llavors. Probabilitat 0.40.
+    P16: La graella tria el pes 6 en almenys dos dels tres plecs. Probabilitat 0.55.
+    P17: La durada total de «bloc7 e5» és d'entre 1 i 3 hores. Probabilitat 0.75.
+  nota: La signatura SHA-256 de l'especificació (models.e5.ESPECIFICACIO_D21) és 279b61fcde817385ac950f8ad44c51851d5439c1fa8176512caac0adc450d03d.
+  data_registre: '2026-12-15'
+  empremta: f0d821820b4c6fbf699e26dd798fe571cdb3a32a5632e9109684ffa98eb177bf
+- id: D22
+  titol: 'E6: l''E5 amb les adaptacions de Multi-GNN, i l''e5b amb el mateix pressupost (Bloc 8)'
+  data_original: null
+  commit_original: null
+  canvi: 'Model nou E6 (models.gnn_multi.MultiAresta): l''E5 de D21 amb pas de missatges invers (missatges
+    separats per a les 10 entrades i les 10 sortides més recents), identificadors de l''ego (indicadors
+    de compte d''origen i de destí de la transacció avaluada a cada node de l''arbre), numeració de ports
+    (ordre de primera aparició de la contrapart; dins del minut, clau splitmix64 de la fila amb la llavor
+    20261215; una parella nova en el mateix minut rep les contraparts anteriors més 1) i actualització
+    de les arestes del primer nivell i de la transacció avaluada. Es manté el graf estricte [m - 1440,
+    m), el mostreig determinista, el grup 1, la mitjana i la pèrdua. Graella de 8 configuracions a la
+    llavor 0 (pes 1, mida {64, 128}, taxa {0.001, 0.003}, abandonament {0, 0.2}), lot de 1024, com a màxim
+    10 èpoques i paciència 3. Model nou e5b: l''E5 amb la configuració que va triar D21 a cada plec i
+    el mateix límit d''èpoques i paciència que l''E6, sense graella. Regles N, O, P i Q amb el criteri
+    del soroll de D0, i paritat de l''e5b amb l''E5 a les èpoques comunes (R1).'
+  motiu: Mesurar què aporten les adaptacions de Multi-GNN (Egressy et al., 2024) respecte de l'E5, que
+    no veia els ventalls de sortida ni podia distingir contraparts repetides, amb exactament el mateix
+    pressupost d'entrenament. L'e5b és necessari perquè l'E5 de D21 tenia un límit de 8 èpoques que en
+    molts entrenaments encara frenava la millora de validació. El pes de les il·lícites es fixa a 1 perquè
+    la validació el va triar als tres plecs de l'E5.
+  impacte: 'Fets anteriors al registre, sense cap etiqueta: «bloc8 comprova» va donar 0 discrepàncies
+    dels veïns i dels graus de sortida contra la referència numpy (2000 nodes) i dels ports contra una
+    implementació directa (600 ports), i la puntuació de l''E6 de tres minuts de la prova de F3 no va
+    canviar gens (0.0) en canviar a l''atzar tot el futur amb els ports recalculats, mentre que sí que
+    va canviar (entre 2.6e-02 i 4.9e-02) en canviar l''hora anterior. Ports: el 28.68 % de les arestes
+    tenen port d''entrada 1 i el 25.79 % port de sortida 1; port de sortida mitjà 303.8 i màxim 14230.
+    Pilot a la RTX 3080: E6 amb lot 1024 i mida 128, 55.4 ms per pas, 41049 files per segon a la puntuació
+    i 5.92 GB de memòria màxima; E5 17.6 ms per pas. La projecció del pitjor cas amb 15 èpoques era de
+    17.9 h (graella 11.2 h, llavors 5.6 h, E5 1.1 h); la regla de pressupost fixada abans del pilot (de
+    16 a 30 h, 10 èpoques) baixa el límit a 10 èpoques per a l''E6 i l''e5b, i la memòria (menys de 8
+    GB) manté el lot de 1024. Es coneixen els resultats de l''E5 (mitjana 0.3029, millor època 7 o 8 en
+    12 dels 15 entrenaments) i dels models anteriors (e4_s6 0.4812, e4_gfp_alea 0.5308), però cap resultat
+    de l''E6 ni de l''e5b. L''E6 no veu el mateix minut i e4_gfp_alea sí, cosa que afavoreix l''E4b a
+    la regla P.'
+  regles:
+    N: L'E6 canvia el nivell de l'e5b si la diferència de les mitjanes de cinc llavors de l'AP estandarditzada
+      (mitjana dels tres plecs) supera el soroll més gran de les dues famílies. Es reporta el sentit.
+    O: L'E6 canvia el nivell d'e4_s6, amb el mateix criteri i el sentit.
+    P: L'E6 canvia el nivell d'e4_gfp_alea, amb el mateix criteri i el sentit; la comparació declara l'asimetria.
+    Q: L'e5b canvia el nivell de l'E5, amb el mateix criteri i el sentit.
+    R: 'Paritat: a les èpoques que comparteixen, l''historial de pèrdua i d''AP de validació de l''e5b
+      ha de coincidir amb el de l''E5 a 1e-9 relatiu (R1 de D0); si no, R4.'
+    S: 'Descriptiu: recall a 240 alertes diàries per tipologia (mitjana de les cinc llavors de la secció
+      E de l''informe) de l''E6 menys l''e5b.'
+  prediccions:
+    P18: 'Regla N: l''E6 supera l''e5b més enllà del soroll. Probabilitat 0.80.'
+    P19: 'Regla O: l''E6 queda per sota d''e4_s6 més enllà del soroll. Probabilitat 0.60.'
+    P20: 'Regla P: l''E6 queda per sota d''e4_gfp_alea més enllà del soroll. Probabilitat 0.80.'
+    P21: 'Regla Q: l''e5b supera l''E5 més enllà del soroll. Probabilitat 0.45.'
+    P22: 'Descriptiu S: almenys dues de les tres tipologies amb més guany de recall de l''E6 sobre l''e5b
+      són BIPARTITE, STACK o FAN-OUT. Probabilitat 0.55.'
+    P23: 'Regla R: la paritat de l''e5b amb l''E5 és exacta a totes les llavors i plecs. Probabilitat
+      0.85.'
+    P24: La durada total de «bloc8 e6» i «bloc8 e5b» és d'entre 6 i 12 hores. Probabilitat 0.70.
+  nota: La signatura SHA-256 de l'especificació (models.e6.ESPECIFICACIO_D22) és b3d5b3dea8803dae3847dfb8a86200f8c10cf95cbb011685ec6d2bcee29061c1.
+  data_registre: '2026-12-15'
+  empremta: 5539dfaed61a2e31fce3a0671e459cf44df467d0229a7f999a405439e16a820d
+- id: D23
+  titol: Ablacions de l'E6 i combinacions de l'E6 amb e4_s6 i amb l'E4b (Bloc 8c)
+  data_original: null
+  commit_original: null
+  canvi: 'Quatre ablacions de l''E6, cadascuna sense una sola adaptació (pas invers, identificadors de
+    l''ego, numeració de ports i actualització de les arestes), entrenades amb la llavor 0 i la configuració
+    que va triar D22 a cada plec, amb el mateix pressupost (10 èpoques, paciència 3) i la mateixa inicialització.
+    Dues combinacions sense cap paràmetre ajustat: comb_s6_e6 (e4_s6 i E6) i comb_alea_e6 (e4_gfp_alea
+    i E6), amb la mitjana dels logits estandarditzats amb la mitjana i la desviació de la validació de
+    cada model, plec i llavor, combinant sempre la mateixa llavor (cinc llavors per combinació). Regles
+    T, U, V i W. Temps i hora de cada època a la sortida de l''entrenament de les GNN, sense cap efecte
+    sobre els càlculs.'
+  motiu: 'La regla N de D22 va ser sí (+0.1446 sobre l''e5b), i el buit G2 de la memòria demana aïllar
+    la font d''informació que explica cada millora: les ablacions indiquen quina adaptació aporta. Per
+    tipologia, l''E6 supera e4_s6 a GATHER-SCATTER, SCATTER-GATHER, FAN-IN i RANDOM i en queda molt per
+    sota a BIPARTITE i STACK; si els errors són complementaris, una combinació simple podria superar tots
+    dos. Es fa sense ajustar pesos perquè no hi hagi cap tria basada en els resultats.'
+  impacte: 'Es coneixen tots els resultats de D22 (mitjanes de cinc llavors: e4_s6 0.4812, e4_gfp_alea
+    0.5308, E6 0.4433 amb soroll 0.0146, e5b 0.2988) i els recalls per tipologia, però cap resultat de
+    les ablacions ni de les combinacions. Les ablacions tenen una sola llavor: la regla W fa servir el
+    soroll de la família E6 com a escala i no és una comparació entre famílies. La combinació amb e4_gfp_alea
+    hereta que l''E4b veu una part del mateix minut; comb_s6_e6 és l''única combinació estricta i servible
+    a la plataforma. Les durades de la llavor 0 (F2) i de la llavor 4 (F2) de l''E6 inclouen pauses de
+    la consola de Windows (mode de selecció) i no es fan servir per comparar costos.'
+  regles:
+    T: comb_s6_e6 canvia el nivell d'e4_s6 si la diferència de les mitjanes de cinc llavors de l'AP estandarditzada
+      (mitjana dels tres plecs) supera el soroll més gran de les dues famílies. Es reporta el sentit.
+    U: comb_s6_e6 canvia el nivell de l'E6, amb el mateix criteri i el sentit.
+    V: comb_alea_e6 canvia el nivell d'e4_gfp_alea, amb el mateix criteri i el sentit.
+    W: Per a cada ablació, l'adaptació aporta si l'E6 de la llavor 0 menys l'ablació (AP estandarditzada,
+      mitjana dels tres plecs) supera el soroll de la família E6 (0.0146), perjudica si és menor que menys
+      aquest soroll i no es distingeix en cap altre cas.
+    X: 'Descriptiu: recall a 240 alertes diàries per tipologia de cada ablació i de cada combinació (secció
+      E).'
+  prediccions:
+    P25: 'Regla T: comb_s6_e6 supera e4_s6 més enllà del soroll. Probabilitat 0.70.'
+    P26: 'Regla U: comb_s6_e6 supera l''E6 més enllà del soroll. Probabilitat 0.90.'
+    P27: 'Regla V: comb_alea_e6 supera e4_gfp_alea més enllà del soroll. Probabilitat 0.45.'
+    P28: 'Regla W: sense el pas invers, l''adaptació aporta. Probabilitat 0.80.'
+    P29: 'Regla W: sense els ports, l''adaptació aporta. Probabilitat 0.65.'
+    P30: 'Regla W: sense els identificadors de l''ego, l''adaptació aporta. Probabilitat 0.35.'
+    P31: 'Regla W: sense l''actualització de les arestes, l''adaptació aporta. Probabilitat 0.25.'
+    P32: La durada total de «bloc8 ablacions» és d'entre 2.5 i 4.5 hores. Probabilitat 0.70.
+  nota: La signatura SHA-256 de l'especificació (models.complements_e6.ESPECIFICACIO_D23) és f926f1140c8432b7a409d1f32f444fad340a14fa882117cbed61d44ee028fd9f.
+  data_registre: '2026-12-16'
+  empremta: 9bc5d9fcd2d7f291241f3e6e9b367a330da12c6adc17b27a1bdb6af405594e4d
+- id: D24
+  titol: Anàlisi d'errors de l'escala i cost dels models (Bloc 8d)
+  data_original: null
+  commit_original: null
+  canvi: 'Anàlisi sense cap entrenament nou, sobre les puntuacions de prova ja desades d''e4_s6, e4_gfp_alea,
+    l''E5, l''E6, comb_s6_e6 i comb_alea_e6, amb totes les llavors. Per a cada positiu de prova dels tres
+    plecs es calcula el crèdit a 240 i a 1000 alertes diàries (la regla del recall del protocol, amb la
+    mitjana de les llavors) i el rang entre els negatius del seu plec. Seccions: A, positius sense tipologia
+    (recall, AUC, AP estandarditzada només amb els positius amb tipologia i només amb els que no en tenen,
+    i descripció dels grups); B, sostre de capacitat de cada plec i falsos positius que toquen un compte
+    implicat en algun positiu; C, context de l''intent de cada positiu amb tipologia (finestra, truncament
+    i parella, definits a models.analisi_errors) i recall de cada estrat per tipologia; D, recall per
+    format de pagament; E, cost d''un ajust (llavors 1 a 3), de la cerca (llavor 0) i de la puntuació.'
+  motiu: 'Els resultats de D22 i D23 deixen quatre preguntes obertes que la memòria ha de respondre: per
+    què tots els models detecten només l''1 % dels 960 positius sense tipologia (el 38 % dels positius
+    de prova), quin sostre de recall imposa la capacitat de 240 alertes diàries, per què totes les variants
+    de l''E6 queden molt per sota d''e4_s6 a BIPARTITE i STACK i quant costa cada model.'
+  impacte: 'Es coneixen tots els resultats de D21 a D23 i el recall per tipologia de la secció E dels
+    informes, però cap estratificació per context, cap AUC ni cap xifra de falsos positius. Les tipologies
+    i els comptes implicats només serveixen per avaluar. L''anàlisi de context es limita al veïnatge d''un
+    salt de l''aresta objectiu, mentre que l''E6 en fa servir dos: descriu el que veu el primer salt.
+    El cost exclou la llavor 0 (inclou la cerca) i la llavor 4 (la de l''E6 inclou una pausa de la consola);
+    la graella de l''E6 a F2 també inclou pauses. La puntuació de fora de línia de l''XGBoost no inclou
+    el càlcul de les variables, de manera que no és comparable amb la latència de servei, que es mesura
+    a la plataforma (Bloc 10).'
+  regles:
+    Y: Per a e4_s6, l'E6 i comb_s6_e6, el model ordena els positius sense tipologia per sobre de l'atzar
+      si el límit inferior de l'interval del 95 % de l'AUC supera 0.5. L'AUC enfronta els positius sense
+      tipologia amb els negatius del seu plec, és la mitjana dels tres plecs i l'interval surt d'un bootstrap
+      de 1000 rèpliques dels positius dins de cada plec.
+    Z: 'Població: positius de prova de BIPARTITE i STACK. El dèficit d''un positiu és el crèdit d''e4_s6
+      menys el de l''E6 a 240 alertes diàries. Per a cada mecanisme (finestra: context només anterior
+      a les 24 h contra context a la finestra; truncament: truncat contra visible, entre els positius
+      amb context a la finestra; parella: repetida contra nova) es calcula la diferència del dèficit mitjà
+      entre l''estrat actiu i el de referència, amb un interval del 95 % per bootstrap d''intents (1000
+      rèpliques). Veredicte: massa pocs casos si algun dels dos estrats té menys de 30 positius; contribueix
+      si el límit inferior supera 0; explica la majoria si, a més, l''estrat actiu acumula almenys la
+      meitat del dèficit total; va en sentit contrari si el límit superior és negatiu; no contribueix
+      en cap altre cas.'
+    AA: 'Descriptiu: AP estandarditzada només amb els positius amb tipologia i només amb els que no en
+      tenen, sostre de capacitat, falsos positius i recall per format (seccions A, B i D).'
+    AB: 'Descriptiu: cost d''un ajust, de la cerca i de la puntuació de cada model i de les combinacions
+      (secció E).'
+  prediccions:
+    P33: 'Regla Y: els tres models ordenen els positius sense tipologia per sobre de l''atzar. Probabilitat
+      0.90.'
+    P34: 'Descriptiu AA: l''AP estandarditzada només amb els positius sense tipologia és inferior a 0.10
+      per a tots els models. Probabilitat 0.85.'
+    P35: 'Descriptiu AA: l''AP estandarditzada de comb_s6_e6 només amb els positius amb tipologia supera
+      0.75. Probabilitat 0.80.'
+    P36: 'Regla Z: la finestra contribueix al dèficit (contribueix o explica la majoria). Probabilitat
+      0.45.'
+    P37: 'Regla Z: el truncament contribueix al dèficit. Probabilitat 0.35.'
+    P38: 'Regla Z: la parella repetida contribueix al dèficit. Probabilitat 0.30.'
+    P39: 'Regla Z: cap dels tres mecanismes explica la majoria del dèficit. Probabilitat 0.60.'
+    P40: 'Descriptiu AA: entre les alertes de comb_s6_e6, la quota de falsos positius que toquen un compte
+      implicat és almenys 5 vegades la de tots els negatius de prova. Probabilitat 0.75.'
+    P41: 'Descriptiu AB: un ajust de l''E6 triga almenys 20 vegades més que un d''e4_s6. Probabilitat
+      0.75.'
+    P42: Les tasques «bloc8 errors» i «bloc8 cost» triguen menys de 15 minuts en total. Probabilitat 0.85.
+  nota: La signatura SHA-256 de l'especificació (models.analisi_errors.ESPECIFICACIO_D24) és 57697f9d047e1e900c588e7d7624e7ad1812a2d130ed6eeefaec25e929af9bec.
+  data_registre: '2026-12-17'
+  empremta: ef47507aa3b8655f252548b220671ea7891361086f9db57e3131c5683d0715fc
+- id: D25
+  titol: Explicabilitat amb un protocol comú per a arbres i GNN (Bloc 9)
+  data_original: null
+  commit_original: null
+  canvi: Es tornen a entrenar l'E5 i l'E6 de la llavor 0 a cada plec, amb la configuració triada a l'escala,
+    i se'n desen els pesos després de comprovar que reprodueixen les puntuacions de prova desades (diferència
+    màxima 1e-6 i la mateixa època). Després s'expliquen les 400 alertes de cada plec de prova (240 al
+    dia) d'e4_s6, e4_gfp_alea, l'E5, l'E6 i comb_s6_e6 a la llavor 0. Els elements de l'explicació són
+    les 10 variables del grup 1, comunes a tots els models, més les altres variables als arbres (importància
+    TreeSHAP) o les transaccions de context de l'arbre de càlcul a les GNN (importància per oclusió).
+    Es mesura la fidelitat per pertorbació contra conjunts aleatoris, la coincidència de les arestes més
+    importants amb l'intent documentat, un contrafactual que canvia el format de l'alerta d'ACH a Cheque
+    i la quota de cada família d'elements. Les definicions són a models.explicacions.
+  motiu: 'La memòria es compromet (G4) a comparar les explicacions tabulars i les topològiques amb un
+    protocol comú: fidelitat per pertorbació i coincidència amb el patró documentat, amb una referència
+    aleatòria. L''anàlisi d''errors de D24 ha mostrat que tots els positius amb tipologia de prova són
+    ACH i que l''E6 només supera e4_s6 quan el context de l''intent cau dins de la finestra, de manera
+    que cal mesurar quant pesa el format en cada model i si les explicacions de les GNN assenyalen les
+    transaccions del patró.'
+  impacte: Es coneixen els resultats de D21 a D24 i la importància SHAP d'e4_s6 del Bloc 5e, però cap
+    explicació de l'E4b, de les GNN ni de la combinació. GNNExplainer se substitueix per l'oclusió exhaustiva
+    de l'arbre de càlcul, que és determinista, no té hiperparàmetres d'optimització i fa servir la mateixa
+    pertorbació que la prova de fidelitat; com a conseqüència, la prova de fidelitat afavoreix les explicacions
+    per oclusió, i la regla AC només compara cada model amb l'atzar, mai els models entre ells. Treure
+    una variable vol dir posar-li el valor de referència, que pot quedar fora de la distribució; treure
+    una aresta no canvia els graus dels nodes. La coincidència amb transaccions només es pot mesurar en
+    les explicacions fetes d'arestes. Tot es fa a la llavor 0. Les tipologies i els intents només serveixen
+    per avaluar.
+  regles:
+    AC: Per a cada model, l'explicació és més fidel que l'atzar si el límit inferior de l'interval del
+      95 % de la diferència mitjana entre la caiguda del logit en treure els 5 elements més importants
+      i la caiguda mitjana de 20 conjunts aleatoris de 5 elements supera 0. Les caigudes es mesuren en
+      desviacions del logit de validació del model. L'interval surt d'un bootstrap de 1000 rèpliques,
+      per intents en els positius amb tipologia i per alertes en la resta.
+    AD: Per a l'E5 i l'E6, entre els positius amb tipologia alertats que tenen alguna aresta del seu intent
+      a l'arbre de càlcul, l'explicació coincideix amb el patró més que l'atzar si el límit inferior de
+      l'interval del 95 % de la diferència mitjana entre la fracció de les 5 arestes més importants que
+      són de l'intent i la fracció d'arestes de l'intent a l'arbre supera 0 (bootstrap de 1000 rèpliques
+      per intents). Amb menys de 30 alertes, massa pocs casos.
+    AE: 'Descriptiu: fracció de les alertes ACH de cada model que continuen sent alertes si la transacció
+      passa a Cheque, i caiguda mitjana del logit.'
+    AF: 'Descriptiu: quota de la importància absoluta de cada família d''elements (grup 1, finestres i
+      historial del grup 2, parell i estructura del grup 3, GFP i context) i nombre de variables del grup
+      1 entre els 5 elements més importants.'
+  prediccions:
+    P43: Les sis reconstruccions de l'E5 i l'E6 reprodueixen les puntuacions desades dins de la tolerància
+      a la primera execució. Probabilitat 0.85.
+    P44: 'Regla AC: les explicacions dels cinc models són més fidels que l''atzar. Probabilitat 0.92.'
+    P45: 'Regla AD: l''explicació de l''E6 coincideix amb el patró més que l''atzar. Probabilitat 0.80.'
+    P46: 'Regla AD: l''explicació de l''E5 coincideix amb el patró més que l''atzar. Probabilitat 0.65.'
+    P47: 'Descriptiu: a l''E6, entre les alertes amb l''intent a l''arbre, menys de la meitat de les 5
+      arestes més importants són de l''intent. Probabilitat 0.60.'
+    P48: 'Descriptiu AE: menys del 20 % de les alertes ACH d''e4_s6 sobreviuen al canvi a Cheque. Probabilitat
+      0.70.'
+    P49: 'Descriptiu AE: menys del 20 % de les alertes ACH de l''E6 sobreviuen al canvi a Cheque. Probabilitat
+      0.55.'
+    P50: 'Descriptiu AF: a l''E6, la quota del context supera la del grup 1. Probabilitat 0.45.'
+    P51: 'Durada: «bloc9 reconstrueix» triga menys d''1.5 h i «bloc9 explica» menys de 30 minuts. Probabilitat
+      0.70.'
+  nota: La signatura SHA-256 de l'especificació (models.explicacions.ESPECIFICACIO_D25) és 6d19ae1847a5f18fb768fd36eeadabfb72bfb5062aeebb67086fad3279db1013.
+  data_registre: '2026-12-17'
+  empremta: 3fe31156bb6d6dee16e795d2f3d3a9951b72ac78d9a09dd76f00982799165323
+- id: D15
+  titol: 'Sistema complet de la plataforma: lots d''un minut, regles E0 en flux i injecció de patrons'
+  data_original: '2026-12-13'
+  commit_original: 86dfed1
+  despres_de_congelar: true
+  resultats_prova_coneguts: true
+  canvi: 'Punt de funcionament de la plataforma: lots de 60 s en lloc dels 900 s de D9, amb el model e4_s6
+    (plec F3, llavor 0) calibrat (D14) i el llindar k240 de la validació. Sistema complet del Bloc 11b:
+    motor de regles E0 (D10) en el mateix flux, amb alerta quan s''activa almenys una regla; base de dades
+    SQLite; resum per compte; latència de cada etapa (variables, puntuació, calibratge, regles, explicació,
+    emmagatzematge) i total; cost amb les raons de cost 10 i 100 i ús de la capacitat de 240 alertes al
+    dia. Injecció de 40 patrons coneguts (FAN-OUT, FAN-IN, CYCLE i SCATTER-GATHER, amb els formats ACH
+    i Wire, 5 repeticions, llavor 2026) amb comptes nous i aïllats. Signatura SHA-256 de sistema.SPEC15:
+    e52f7ccc30ef36c9a02b380f45f478ee362c48cfd37759340df33dd86247dfcc.'
+  motiu: La rèplica del Bloc 11 va mostrar que amb lots de 60 s el flux reprodueix exactament les puntuacions
+    de fora de línia i que el cost de càlcul és de 26 ms per lot (p95), molt per sota del que D9 suposava;
+    amb lots de 900 s les variables s'allunyen de les d'entrenament, i el llindar i el calibrador deixen
+    de correspondre. Els lots de 60 s eliminen la disparitat entre entrenament i servei.
+  impacte: 'Es coneixien els resultats de prova de la rèplica del Bloc 11 (lots de 60 i 900 s) i de tots
+    els models quan es va escriure aquest registre: el canvi de punt de funcionament es declara com a
+    decisió presa després de veure''ls, i els 900 s es mantenen com el resultat preregistrat de D9. Criteris
+    fixats abans d''executar el Bloc 11b. Paritat: amb lots de 60 s, les puntuacions de les transaccions
+    originals han de coincidir amb les de fora de línia també amb els patrons injectats. Latència: el
+    p95 del temps fins a la decisió ha de ser com a molt 120 s. Injecció: un patró es detecta si almenys
+    una transacció del patró arriba al llindar k240 (puntuació crua igual o superior al llindar); l''explicació
+    és coherent si alguna de les tres primeres raons TreeSHAP de l''alerta més alta del patró és una variable
+    del grup 2 o del grup 3 (comportament del compte o relació); es reporta la taxa de detecció per tipologia
+    i format. Regles contra model, cost i capacitat: descriptius. Les xifres es reporten siguin quines
+    siguin.'
+  regles: {}
+  prediccions: {}
+  nota: 'Entrada de configs/deviations.yaml del repositori amunozzar/aml-tfm, tornada a registrar segons
+    la regla R6 de D0: el text és l''original amb els accents restituïts i una puntuació mínimament ajustada;
+    l''original no tenia camps de regles ni de prediccions (els criteris són dins de l''impacte i es mantenen
+    sense canvis). El Bloc 11 antic (rèplica) és el Bloc 10a d''aquest repositori i el Bloc 11b antic
+    (sistema) és el Bloc 10b. Noms nous: sistema.SPEC15 és plataforma.especificacio.ESPECIFICACIO_D15,
+    amb la signatura nova de D14; la signatura SHA-256 de l''especificació nova és a10fbb3c93b1033fde4d316fb26cc01ecd1cae41699d5448cd56886cc898bfbb.
+    Les xifres de la rèplica antiga (replay_d60.json i replay_d900.json) són a plataforma.especificacio.REFERENCIA_BLOC11.'
+  data_registre: '2026-12-18'
+  empremta: ce354ddfbe3786b0738b6a5bba7b288f135824a694ebee3ae969658c98fa948c
+- id: D26
+  titol: Plataforma en flux amb l'E6 i la combinació comb_s6_e6 (Bloc 10a)
+  data_original: null
+  commit_original: null
+  canvi: 'Paquet de la plataforma amb tres models del plec F3 i la llavor 0: e4_s6 reconstruït i comprovat
+    contra les puntuacions desades (Bloc 5e) amb el seu calibrador de D14; l''E6 amb els pesos del Bloc
+    9 i els estadístics del grup 1 de l''entrenament del plec; i comb_s6_e6 (D23), el model servit, amb
+    la mitjana i la desviació del logit de validació de cada component, el seu llindar k240 i un calibrador
+    isotònic ajustat a la validació amb el mètode de D14. Rèplica en flux del plec F3 des del primer dia,
+    per lots d''un minut i sense etiquetes: el motor del Bloc 4b manté l''estat de les variables d''e4_s6,
+    i l''E6 té una memòria de les arestes de les últimes 24 h, ports calculats de manera incremental (ordre
+    de primera aparició amb la clau de D20) i atributs amb els estadístics congelats. Cada lot es puntua
+    amb l''estat anterior i després s''hi incorpora. Alerta quan la puntuació crua del model (z a la combinació)
+    arriba al seu llindar k240 de validació. Es mesura la latència de cada etapa i de cada model en mil·lisegons.
+    Com a comparació, e4_s6 també es replica amb lots de 900 s. Definicions a plataforma.gnn_flux i plataforma.replica.'
+  motiu: La memòria es compromet a una plataforma simulada en flux amb GNN estàtiques inductives (G5)
+    i a la latència d'inferència en mil·lisegons de cada model (G3). D23 va mostrar que comb_s6_e6 és
+    el millor model estricte respecte del mateix minut i que es pot servir, i el Bloc 9 en va reconstruir
+    els pesos de l'E6.
+  impacte: 'Es coneixen tots els resultats de D21 a D25 i els de la plataforma antiga (D15). La paritat
+    amb les puntuacions de fora de línia és la garantia que el flux no fa servir informació futura: el
+    servei de l''E6 només té les transaccions ja rebudes. L''E6 només es defineix amb lots d''un minut,
+    perquè el seu mostrejador exclou el mateix minut. El calibrador de comb_s6_e6 és nou i no canvia cap
+    alerta. Els temps depenen del maquinari (D0).'
+  regles:
+    AG: 'Paritat amb lots d''un minut: les probabilitats d''e4_s6 i de l''E6 de totes les files de prova
+      del plec F3 han de coincidir amb les desades (np.allclose amb rtol 1e-5 i atol 1e-6), i comb_s6_e6
+      ha de prendre la mateixa decisió d''alerta a totes les files. Si alguna falla, la rèplica no és
+      vàlida.'
+    AH: 'Latència: servint comb_s6_e6, el p95 del temps fins a la decisió (espera del lot més el p95 del
+      càlcul del lot) ha de ser com a molt 120 s, el criteri de D15.'
+    AI: 'Descriptiu: per a cada model, alertes, precisió, recall, AP estandarditzada i ús de la capacitat
+      amb el llindar de validació; mil·lisegons per lot (p50, p95 i màxim) i microsegons per transacció
+      de cada model i de cada etapa; i si e4_s6 reprodueix la rèplica del Bloc 11 antic amb lots de 60
+      i de 900 s.'
+  prediccions:
+    P52: 'Regla AG: e4_s6 coincideix amb les puntuacions desades. Probabilitat 0.95.'
+    P53: 'Regla AG: l''E6 en flux coincideix amb les puntuacions desades. Probabilitat 0.80.'
+    P54: 'Regla AG: comb_s6_e6 pren la mateixa decisió a totes les files. Probabilitat 0.85.'
+    P55: 'Regla AH: el temps fins a la decisió (p95) compleix el criteri de 120 s. Probabilitat 0.95.'
+    P56: 'Descriptiu AI: amb els llindars de validació, la precisió de comb_s6_e6 al plec F3 és igual
+      o superior a la d''e4_s6. Probabilitat 0.75.'
+    P57: 'Descriptiu AI: el p95 del càlcul de l''E6 per lot és inferior a 100 ms. Probabilitat 0.65.'
+    P58: 'Descriptiu AI: l''E6 costa més microsegons per transacció que e4_s6, comptant el motor de variables
+      d''e4_s6. Probabilitat 0.75.'
+    P59: 'Descriptiu AI: e4_s6 reprodueix la rèplica del Bloc 11 antic amb lots de 60 i de 900 s. Probabilitat
+      0.75.'
+    P60: La rèplica amb lots d'un minut triga menys de 20 minuts. Probabilitat 0.70.
+  nota: La signatura SHA-256 de l'especificació (plataforma.especificacio.ESPECIFICACIO_D26) és 88247436d005d9f47b0d7da15e863355bc901c04efa301d468cc589524e069b3.
+  data_registre: '2026-12-18'
+  empremta: 260a2688267c087e1f78532044babd154dd084a49a7b5fde1b3397adecee3c5a
+- id: D27
+  titol: Sistema complet en flux amb comb_s6_e6, regles E0, patrons injectats i quadre de comandament
+    (Bloc 10b)
+  data_original: null
+  commit_original: null
+  canvi: 'Sistema complet de la plataforma sobre el paquet de D26, amb lots d''un minut al plec F3: servei
+    de processament (variables, e4_s6, l''E6, comb_s6_e6 i calibratge), motor de regles E0 de D10 en el
+    mateix flux (alerta quan s''activa almenys una regla), explicació de cada alerta, base de dades SQLite
+    i quadre de comandament. comb_s6_e6 és el model servit; e4_s6, l''E6 i les regles es puntuen en paral·lel
+    per comparar-los. L''explicació d''una alerta de comb_s6_e6 segueix D25 a l''escala de la combinació
+    (TreeSHAP d''e4_s6 i oclusió de les transaccions de context de l''E6), mostra el format de pagament
+    a part com a condició i en dona els cinc elements següents. S''injecten els 40 patrons de D15 amb
+    la mateixa llavor. Dos modes amb el mateix codi: «bloc10 sistema», ràpid, que fa l''avaluació oficial;
+    i «bloc10 directe», que simula la plataforma en marxa: un simulador escriu a la base de dades les
+    transaccions de cada minut quan el rellotge simulat hi arriba, el servei les llegeix i les processa,
+    i el quadre de comandament es refresca sol al navegador sense mostrar cap etiqueta.'
+  motiu: La memòria es compromet a una plataforma simulada en flux fins a l'analista, amb un quadre de
+    comandament (G5), i D15 fixa els criteris del sistema complet. D26 va comprovar la paritat i la latència
+    dels models; falta el sistema sencer en funcionament, que s'ha de poder veure en marxa.
+  impacte: Es coneixen els resultats de D21 a D26 i els del sistema antic (D15). Les xifres antigues de
+    D15 no es poden reproduir, perquè el model e4_s6 del repositori nou és un altre (D26); la comparació
+    amb el sistema antic és descriptiva. Els patrons injectats tenen comptes nous i aïllats, de manera
+    que no alteren cap variable ni cap veïnatge de les transaccions originals. L'explicació en directe
+    no oclou el grup 1 de l'E6 (aquestes variables hi entren per la part d'e4_s6). Les etiquetes només
+    s'usen després de la simulació. Els temps depenen del maquinari (D0).
+  regles:
+    AJ: 'Paritat amb els patrons injectats: per a les transaccions originals de prova, la regla AG de
+      D26 (probabilitats d''e4_s6 i de l''E6 amb rtol 1e-5 i atol 1e-6, i la mateixa decisió de comb_s6_e6)
+      i la puntuació de les regles E0 idèntica a la desada.'
+    AK: 'Latència del sistema complet (amb regles, explicació i base de dades): el p95 del temps fins
+      a la decisió ha de ser com a molt 120 s.'
+    AL: 'Descriptiu: patrons injectats detectats per e4_s6, l''E6 i comb_s6_e6 (almenys una transacció
+      del patró al llindar k240 del model), per tipologia i format, i coherència de l''explicació de l''alerta
+      més alta de cada patró (criteris de D15 i de D27). Comparació descriptiva amb el sistema antic (13
+      de 40; 13 de 20 ACH i 0 de 20 Wire).'
+    AM: 'Descriptiu: per a comb_s6_e6, e4_s6, l''E6 i les regles E0, alertes al dia, precisió, recall,
+      ús de la capacitat i cost relatiu amb les raons 10 i 100 (D15), i solapament de comb_s6_e6 i les
+      regles.'
+  prediccions:
+    P61: 'Regla AJ: la paritat es manté amb els patrons injectats. Probabilitat 0.85.'
+    P62: 'Regla AK: el sistema complet compleix el criteri de latència. Probabilitat 0.95.'
+    P63: 'Descriptiu AL: cap dels tres models detecta cap patró Wire. Probabilitat 0.85.'
+    P64: 'Descriptiu AL: comb_s6_e6 detecta almenys tants patrons ACH com e4_s6. Probabilitat 0.65.'
+    P65: 'Descriptiu AL: l''E6 detecta almenys tants patrons ACH com e4_s6. Probabilitat 0.55.'
+    P66: 'Descriptiu AM: la precisió de les regles E0 és inferior a 0.05. Probabilitat 0.90.'
+    P67: 'Descriptiu AL: l''explicació de comb_s6_e6 és coherent en tots els patrons que detecta. Probabilitat
+      0.75.'
+    P68: 'Descriptiu AM: el p95 del càlcul d''un lot del sistema complet és inferior a 250 ms. Probabilitat
+      0.70.'
+  nota: La signatura SHA-256 de l'especificació (plataforma.especificacio.ESPECIFICACIO_D27) és 855d7c006db2ba3f72eb89fd06f10f6746b8695952298fde3438b4526ca47779.
+  data_registre: '2026-12-18'
+  empremta: 59a4b5ba2cf0c49f77b975c0951bca8f618fa8a996be8437a07511d661bbe969

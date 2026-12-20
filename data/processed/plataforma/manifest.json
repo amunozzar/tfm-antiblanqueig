@@ -1,0 +1,125 @@
+{
+  "decisio": "D26",
+  "signatura_d26": "88247436d005d9f47b0d7da15e863355bc901c04efa301d468cc589524e069b3",
+  "plec": "F3",
+  "llavor": 0,
+  "servit": "comb_s6_e6",
+  "inici_dades": "2022-09-01T00:00:00",
+  "pi_ref": 0.0010920163347984445,
+  "llindars_k240": {
+    "e4_s6": 0.24593621492385864,
+    "e6": 0.2596968412399292,
+    "comb_s6_e6": 4.175100326538086
+  },
+  "prova": {
+    "e4_s6": 0.5484553592279372,
+    "e6": 0.48701215952408616,
+    "comb_s6_e6": 0.5944655458387904
+  },
+  "e4_s6": {
+    "columnes": [
+      "g1_log_import",
+      "g1_format",
+      "g1_moneda_pagada",
+      "g1_moneda_diferent",
+      "g1_mateix_banc",
+      "g1_autobucle",
+      "g1_hora_sin",
+      "g1_hora_cos",
+      "g1_import_rodo",
+      "g1_log_diferencia_import",
+      "g2_origen_sortides_1h",
+      "g2_origen_entrades_1h",
+      "g2_origen_import_sortides_1h",
+      "g2_origen_import_entrades_1h",
+      "g2_origen_contraparts_noves_1h",
+      "g2_origen_sortides_6h",
+      "g2_origen_entrades_6h",
+      "g2_origen_import_sortides_6h",
+      "g2_origen_import_entrades_6h",
+      "g2_origen_contraparts_noves_6h",
+      "g2_origen_sortides_24h",
+      "g2_origen_entrades_24h",
+      "g2_origen_import_sortides_24h",
+      "g2_origen_import_entrades_24h",
+      "g2_origen_contraparts_noves_24h",
+      "g2_origen_recencia",
+      "g2_desti_sortides_1h",
+      "g2_desti_entrades_1h",
+      "g2_desti_import_sortides_1h",
+      "g2_desti_import_entrades_1h",
+      "g2_desti_contraparts_noves_1h",
+      "g2_desti_sortides_6h",
+      "g2_desti_entrades_6h",
+      "g2_desti_import_sortides_6h",
+      "g2_desti_import_entrades_6h",
+      "g2_desti_contraparts_noves_6h",
+      "g2_desti_sortides_24h",
+      "g2_desti_entrades_24h",
+      "g2_desti_import_sortides_24h",
+      "g2_desti_import_entrades_24h",
+      "g2_desti_contraparts_noves_24h",
+      "g2_desti_recencia",
+      "g3_parella_n",
+      "g3_parella_recencia",
+      "g3_inversa_n",
+      "g3_inversa_recencia",
+      "g3_cicles2_24h",
+      "g3_cicles3_24h",
+      "g3_abanic_sortida2_24h",
+      "g3_abanic_entrada2_24h"
+    ],
+    "arbres": 286,
+    "diferencia": 0.0
+  },
+  "e6": {
+    "grup1": [
+      "g1_log_import",
+      "g1_format",
+      "g1_moneda_pagada",
+      "g1_moneda_diferent",
+      "g1_mateix_banc",
+      "g1_autobucle",
+      "g1_hora_sin",
+      "g1_hora_cos",
+      "g1_import_rodo",
+      "g1_log_diferencia_import"
+    ],
+    "configuracio": {
+      "ocult": 128,
+      "taxa": 0.001,
+      "abandonament": 0.0,
+      "pes_positius": 1.0,
+      "veins": [
+        10,
+        10
+      ],
+      "lot": 1024,
+      "maxim_epoques": 10,
+      "paciencia": 3,
+      "finestra": 1440
+    }
+  },
+  "comb_s6_e6": {
+    "components": [
+      "e4_s6",
+      "e6"
+    ],
+    "e4_s6": {
+      "mitjana": -10.730896435528756,
+      "desviacio": 2.008279018852842
+    },
+    "e6": {
+      "mitjana": -14.416258753391922,
+      "desviacio": 3.5993740857987384
+    }
+  },
+  "creat": "2026-12-18 11:26:10",
+  "empremtes": {
+    "e4_s6": "cf67101f60d260ef5f7d5ee8cc952b60551d87f4395d6f981eee879820793c3e",
+    "calibrador_e4_s6": "783e89d8d709e498b050b3277e11ba5f00c15cec43b901319bec185be9aae206",
+    "e6": "48b82218466be1a152110146d5d96f9557c8677518a002b6c6b692282f9602cd",
+    "atributs_e6": "e81f3d202631db92dc431f7c85d018e20bef06d8f919b798f6aeab8ec53ee270",
+    "calibrador_comb_s6_e6": "797e624ae437c878065a57f0314311825ead146b492fda05f0c0f36fc9012848"
+  }
+}

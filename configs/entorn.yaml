@@ -1,0 +1,7 @@
+# Configuració de l'entorn de treball (Bloc 0).
+python: "3.13"
+repositori: "https://github.com/amunozzar/tfm-antiblanqueig"
+fitxers_dades:
+  - HI-Small_Trans.csv
+  - HI-Small_Patterns.txt
+espai_minim_gb: 30
