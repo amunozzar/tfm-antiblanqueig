@@ -22,7 +22,7 @@ Aquí hi ha tot el codi del treball i aquest és l'ordre en què el vaig fer:
 
 3. Les variables de cada transacció, del comportament dels comptes i de les relacions entre comptes, sempre les he calculat només amb el passat.
 
-4. Els models parteixen d'unes regles (E0), després passo a una regressió logística (E1), tinc 3 XGBoost amb cada vegada més variables (E2, E3 i E4), 4 xarxes neuronals de grafs (E5, GraphSAGE, i E6, Multi-GNN) i la combinació de l'XGBoost i l'E6, que és el model que fa servir la plataforma principalment, tot i que se'n poden triar d'altres.
+4. Els models parteixen d'unes regles (E0), després passo a una regressió logística (E1), tinc 3 XGBoost amb cada vegada més variables (E2, E3 i E4), 2 xarxes neuronals de grafs (E5 GraphSAGE i E6 Multi-GNN) i la combinació de l'XGBoost i l'E6, que és el model que fa servir la plataforma principalment, tot i que se'n poden triar d'altres.
 
 5. L'explicació de les alertes, concretament, pels arbres faig servir TreeSHAP i per a les xarxes de grafs miro quines transaccions del voltant pesen més.
 
@@ -99,7 +99,7 @@ A partir d'aquí hi ha tres maneres de veure el quadre de comandament.
 
 ### 1. Còpia estàtica
 
-És un fitxer HTML amb totes les dades a dins. S'obre amb doble clic en qualsevol navegador actual, sense haver d'instal·lar res:
+És un fitxer HTML amb totes les dades a dins. S'obre amb doble clic en qualsevol navegador actual, sense haver d'instal·lar res ni descarregar les dades d'IBM:
 
 ```
 reports/plataforma/quadre_sistema.html
@@ -349,7 +349,7 @@ Plataforma:
 │       │   ├── calibratge.py                 # Calibratge de les probabilitats.
 │       │   ├── complements_e6.py             # Ablacions i combinacions de l'E6.
 │       │   ├── cost_models.py                # Cost d'entrenar i puntuar.
-│       │   ├── decisions.py                  # Decisions de l'escala d'XGBoost.
+│       │   ├── decisions.py                  # Decisionfs de l'escala d'XGBoost.
 │       │   ├── decisions_gnn.py              # Decisions de l'E5 i l'E6.
 │       │   ├── e4b.py                        # XGBoost amb el Graph Feature Preprocessor.
 │       │   ├── e5.py                         # E5 (GraphSAGE).
@@ -417,5 +417,3 @@ Plataforma:
 ├── requirements.txt                          # Dependències.
 └── tasks.ps1                                 # Per llançar les tasques des de PowerShell.
 ```
-
-A més, cada carpeta de `src/tfm_aml` té un fitxer `tasques.py` amb les tasques del bloc i un `__init__.py`. A `reports` cada bloc hi deixa les seves taules i figures en una carpeta amb el seu nom i a `tests` hi ha una prova per a cada part del codi. Les proves que acaben en `_reals` necessiten les dades d'IBM i, si no hi són, se salten.
